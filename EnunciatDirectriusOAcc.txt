@@ -1,0 +1,25 @@
+Directrius:
+
+Els fitxers adjunts inclouen un fitxer de compilació i execució, així com fitxers amb alguna paral·lelització com a exemple. Substituïu els fitxers anteriors per aquests nous.
+Utilitzeu la clàusula "enter data copying" al main.c (per fer la primera còpia de totes les dades a la GPU), "present" (a les clàusules #pragma ACC parallel loop), "update device" (per fer la resta de còpies de la CPU a la GPU) i "update host" (per fer la resta de còpies de la GPU a la CPU).
+Les transferències de dades entre la CPU i la GPU solen ser costoses en temps: comproveu el profiling ("nsys profile --stats=true ./exec") per confirmar si hi ha despeses generals. Compareu amb les transferències de dades mínimes teòriques requerides. Es valora apropar-se a aquesta transferència mínima de dades ideal. De la mateixa manera, es valora qualsevol altra optimització que s'acosti al rendiment ideal en altres àrees (per exemple, ús, amplada de banda, etc.).
+El raonament també és molt valuós. Podeu explicar el rendiment ideal, mostreu com de propera és l'aplicació real i comenteu idees per millorar-lo. Aquest procediment té el mateix valor que aconseguir optimitzacions directament. És bo seguir aquest procediment perquè dóna un alt valor al vostre informe, fins i tot si l'optimització no ofereix l'acceleració esperada. Construïu el vostre raonament sobre la creació de perfils i la teoria.
+
+
+Si, després de descarregar els fitxers i seguir les instruccions de compilació que indiqueu a l'informe, el codi no es pot compilar o executar correctament, no s'avaluarà la pràctica.
+
+La nota de la pràctica es determinarà tenint en compte els aspectes següents:
+
+L'assistència a classe (obligatòria).
+
+Que el codi produeixi els resultats esperats en executar-lo.
+
+La qualitat de la implementació del codi.
+
+Els comentaris inclosos al codi.
+
+L'explicació correcta de les paral·lelitzacions realitzades.
+
+L'anàlisi del rendiment a les GPU disponibles (a la notícia anterior teniu indicacions sobre com obtenir informació de rendiment).
+
+L'explicació dels problemes trobats durant el desenvolupament de la pràctica.
