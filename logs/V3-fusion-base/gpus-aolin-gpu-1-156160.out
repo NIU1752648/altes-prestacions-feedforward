@@ -1,0 +1,587 @@
+Node: aolin-gpu-1.uab.cat
+Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC
+GPU assignades per Slurm: CUDA_VISIBLE_DEVICES=0,1
+
+==================================================
+GPU 0: NVIDIA GeForce RTX 5070
+==================================================
+--- Repetició 1 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.118449 sec)
+
+--- Repetició 2 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.117517 sec)
+
+--- Repetició 3 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.117572 sec)
+
+--- Repetició 4 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.117672 sec)
+
+--- Repetició 5 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.117994 sec)
+
+--- Profiling nsys (NVIDIA GeForce RTX 5070) -> logs/V3-fusion-base/nsys/aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.122876 sec)
+
+Collecting data...
+Generating '/tmp/nsys-capmc-26/nsys-report-762a.qdstrm'
+Press Ctrl-C to stop symbol files downloading
+[1/7] [0%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [0%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [1%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [2%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [5%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [8%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [11%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [14%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [=17%                        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [==19%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [==20%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [===================81%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [===================82%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [=======================96%  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [========================98% ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [========================100%] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep[1/7] [========================100%] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep
+[2/7] [0%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [1%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [2%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [3%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [4%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [5%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [6%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [7%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [8%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [9%                          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [10%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [11%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [12%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [13%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [14%                         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=15%                        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=16%                        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=17%                        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==18%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==19%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==20%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==21%                       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===22%                      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===23%                      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===24%                      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====25%                     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====26%                     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====27%                     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====28%                     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====29%                    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====30%                    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====31%                    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====32%                    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======33%                   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======34%                   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======35%                   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======36%                  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======37%                  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======38%                  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======39%                  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========40%                 ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========41%                 ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========42%                 ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=========43%                ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=========44%                ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=========45%                ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=========46%                ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==========47%               ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==========48%               ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==========49%               ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===========50%              ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===========51%              ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===========52%              ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===========53%              ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [============54%             ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [============55%             ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [============56%             ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [============57%             ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=============58%            ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=============59%            ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=============60%            ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==============61%           ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==============62%           ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==============63%           ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==============64%           ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===============65%          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===============66%          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===============67%          ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [================68%         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [================69%         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [================70%         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [================71%         ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=================72%        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=================73%        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=================74%        ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==================75%       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==================76%       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==================77%       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [==================78%       ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===================79%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===================80%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===================81%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [===================82%      ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====================83%     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====================84%     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [====================85%     ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====================86%    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====================87%    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====================88%    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=====================89%    ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======================90%   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======================91%   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [======================92%   ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======================93%  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======================94%  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======================95%  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [=======================96%  ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========================97% ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========================98% ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========================99% ] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========================100%] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite[2/7] [========================100%] aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite
+[3/7] Executing 'cuda_api_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)          Name        
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  --------------------
+     47,0       32.714.182     11.025       2.967,0       2.912,0       2.456      29.954        446,0  cuLaunchKernel      
+     25,0       17.508.746          1  17.508.746,0  17.508.746,0  17.508.746  17.508.746          0,0  cuMemHostAlloc      
+     14,0        9.745.028         25     389.801,0       2.236,0         413   1.564.446    486.480,0  cuStreamSynchronize 
+      7,0        4.959.222          3   1.653.074,0     215.436,0      10.235   4.733.551  2.669.743,0  cuMemFreeHost       
+      1,0          791.438          1     791.438,0     791.438,0     791.438     791.438          0,0  cuModuleLoadDataEx  
+      1,0          668.306         32      20.884,0       2.680,0       1.405     104.241     28.777,0  cuMemAlloc_v2       
+      0,0          649.068          2     324.534,0     324.534,0       5.619     643.449    451.013,0  cuMemAllocHost_v2   
+      0,0          606.280         16      37.892,0       4.737,0       3.638     306.563     82.009,0  cuMemcpyHtoDAsync_v2
+      0,0          519.918         32      16.247,0       2.799,0       1.198      54.060     19.867,0  cuMemFree_v2        
+      0,0          354.392         13      27.260,0       6.040,0       4.946     277.016     75.060,0  cuMemcpyDtoHAsync_v2
+      0,0           40.323         10       4.032,0       3.436,0       2.865       7.112      1.363,0  cuMemsetD32Async    
+      0,0           38.296         11       3.481,0       2.910,0       2.570       7.631      1.471,0  cuEventRecord       
+      0,0            8.893          3       2.964,0       1.787,0         452       6.654      3.264,0  cuEventCreate       
+      0,0            7.617         11         692,0         614,0         504       1.215        225,0  cuEventSynchronize  
+      0,0            6.157          1       6.157,0       6.157,0       6.157       6.157          0,0  cuStreamCreate      
+      0,0            5.450          3       1.816,0         397,0         300       4.753      2.543,0  cuCtxSetCurrent     
+
+[4/7] Executing 'cuda_gpu_kern_sum' stats report
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)   StdDev (ns)                      Name                     
+ --------  ---------------  ---------  --------  --------  --------  ---------  -----------  ---------------------------------------------
+     42,0       36.131.083      1.524  23.708,0  18.688,0     3.424  1.057.639     35.061,0  training_training_c_forward_prop_batch_168   
+     21,0       18.368.768      1.520  12.084,0   5.920,0     1.824     34.880     13.260,0  training_training_c_back_prop_layer_batch_438
+     12,0       10.557.949        380  27.784,0  27.776,0    27.584     28.032         83,0  training_training_c_feed_input_batch_104     
+      8,0        7.367.804        380  19.389,0  19.392,0    19.328     19.744         24,0  training_training_c_compute_loss_batch_231   
+      6,0        5.651.905      1.140   4.957,0   4.288,0     1.440      9.408      3.167,0  training_training_c_back_prop_layer_batch_452
+      3,0        2.631.472      1.520   1.731,0   1.072,0       672      4.097      1.359,0  training_training_c_update_weights_542       
+      3,0        2.590.677      1.520   1.704,0   1.696,0     1.632      2.016         28,0  training_training_c_back_prop_layer_batch_417
+      1,0        1.019.145      1.140     894,0     896,0       832      1.376         41,0  training_training_c_back_prop_layer_batch_410
+      1,0          920.837      1.520     605,0     608,0       576        640         16,0  training_training_c_update_weights_547       
+      0,0          281.377        380     740,0     736,0       704        832         12,0  training_training_c_back_prop_layer_batch_402
+      0,0            7.104          1   7.104,0   7.104,0     7.104      7.104          0,0  training_training_c_feed_input_rows_128      
+
+[5/7] Executing 'cuda_gpu_mem_time_sum' stats report
+
+ Time (%)  Total Time (ns)  Count  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)           Operation          
+ --------  ---------------  -----  --------  --------  --------  --------  -----------  ----------------------------
+     62,0          305.667     16  19.104,0     512,0       512   184.769     49.887,0  [CUDA memcpy Host-to-Device]
+     36,0          179.201     13  13.784,0     576,0       320   172.769     47.769,0  [CUDA memcpy Device-to-Host]
+      0,0            2.720     10     272,0     272,0       256       288         16,0  [CUDA memset]               
+
+[6/7] Executing 'cuda_gpu_mem_size_sum' stats report
+
+ Total (MB)  Count  Avg (MB)  Med (MB)  Min (MB)  Max (MB)  StdDev (MB)           Operation          
+ ----------  -----  --------  --------  --------  --------  -----------  ----------------------------
+ 5,706          16  0,357     0,008     0,008     2,587     0,797        [CUDA memcpy Host-to-Device]
+ 2,632          13  0,202     0,000     0,000     2,587     0,716        [CUDA memcpy Device-to-Host]
+ 0,000          10  0,000     0,000     0,000     0,000     0,000        [CUDA memset]               
+
+[7/7] Executing 'openacc_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls   Avg (ns)     Med (ns)    Min (ns)    Max (ns)   StdDev (ns)                Name              
+ --------  ---------------  ---------  -----------  -----------  ---------  ----------  -----------  --------------------------------
+     11,0       17.622.425         10  1.762.242,0      7.591,0      6.881  17.552.008  5.547.958,0  Update@main.c:202               
+      5,0        8.500.408      1.524      5.577,0      4.524,0      3.903   1.337.303     34.141,0  Compute Construct@training.c:168
+      5,0        8.191.321         10    819.132,0    865.424,0    433.440   1.069.689    208.845,0  Wait@main.c:222                 
+      4,0        7.528.100      1.520      4.952,0      4.436,0      3.917     538.095     13.698,0  Compute Construct@training.c:438
+      4,0        7.026.886      1.520      4.623,0      4.451,0      3.947      10.767        635,0  Compute Construct@training.c:417
+      4,0        7.014.344      1.520      4.614,0      4.410,0      3.798      48.292      1.268,0  Compute Construct@training.c:542
+      4,0        6.932.480      1.520      4.560,0      4.394,0      3.825      10.310        586,0  Compute Construct@training.c:547
+      4,0        6.217.517      1.520      4.090,0      3.616,0      3.195     537.073     13.691,0  Enqueue Launch@training.c:438   
+      3,0        5.823.238      1.524      3.821,0      3.685,0      3.131       9.785        527,0  Enqueue Launch@training.c:168   
+      3,0        5.691.308      1.520      3.744,0      3.595,0      3.052      47.396      1.221,0  Enqueue Launch@training.c:542   
+      3,0        5.669.042      1.520      3.729,0      3.612,0      3.171       9.763        505,0  Enqueue Launch@training.c:417   
+      3,0        5.617.831      1.520      3.695,0      3.582,0      3.053       9.546        483,0  Enqueue Launch@training.c:547   
+      3,0        5.271.351      1.140      4.624,0      4.444,0      3.977      10.317        631,0  Compute Construct@training.c:452
+      3,0        5.241.372      1.140      4.597,0      4.419,0      3.873      26.582        873,0  Compute Construct@training.c:410
+      3,0        4.680.670      1.140      4.105,0        937,0        829   3.531.473    104.563,0  Enter Data@training.c:410       
+      2,0        4.280.404      1.140      3.754,0      3.620,0      3.204       9.540        550,0  Enqueue Launch@training.c:452   
+      2,0        4.225.160      1.140      3.706,0      3.591,0      3.143       7.575        450,0  Enqueue Launch@training.c:410   
+      1,0        2.071.329      1.524      1.359,0      1.276,0      1.142       5.767        340,0  Exit Data@training.c:168        
+      1,0        2.055.465      1.524      1.348,0      1.284,0      1.130       4.549        285,0  Enter Data@training.c:168       
+      1,0        1.853.782        380      4.878,0      4.584,0      4.096      45.273      2.186,0  Compute Construct@training.c:104
+      1,0        1.824.551        380      4.801,0      4.620,0      4.080       8.006        617,0  Compute Construct@training.c:231
+      1,0        1.770.347        380      4.658,0      4.490,0      3.925      10.054        631,0  Compute Construct@training.c:402
+      1,0        1.583.066          1  1.583.066,0  1.583.066,0  1.583.066   1.583.066          0,0  Wait@main.c:279                 
+      1,0        1.550.242      1.520      1.019,0        940,0        825       6.778        352,0  Exit Data@training.c:438        
+      1,0        1.500.998      1.520        987,0        917,0        819       3.705        287,0  Enter Data@training.c:438       
+      1,0        1.494.724        380      3.933,0      3.714,0      3.298      32.880      1.585,0  Enqueue Launch@training.c:104   
+      1,0        1.475.606        380      3.883,0      3.745,0      3.301       6.261        501,0  Enqueue Launch@training.c:231   
+      0,0        1.432.741        380      3.770,0      3.639,0      3.188       9.290        543,0  Enqueue Launch@training.c:402   
+      0,0        1.388.741      1.140      1.218,0        948,0        837     222.043      6.552,0  Exit Data@training.c:452        
+      0,0        1.281.084      1.520        842,0        771,0        670       4.118        301,0  Exit Data@training.c:542        
+      0,0        1.271.909      1.520        836,0        760,0        661       3.869        299,0  Exit Data@training.c:417        
+      0,0        1.241.111      1.520        816,0        751,0        665       4.283        267,0  Enter Data@training.c:542       
+      0,0        1.239.214      1.520        815,0        740,0        661       6.614        318,0  Exit Data@training.c:547        
+      0,0        1.229.241      1.520        808,0        736,0        652       3.738        296,0  Enter Data@training.c:417       
+      0,0        1.214.382      1.520        798,0        732,0        662       6.088        281,0  Enter Data@training.c:547       
+      0,0        1.166.857      1.140      1.023,0        953,0        844       4.254        305,0  Enter Data@training.c:452       
+      0,0        1.163.124      1.140      1.020,0        945,0        836       4.742        296,0  Exit Data@training.c:410        
+      0,0          821.044          1    821.044,0    821.044,0    821.044     821.044          0,0  Device Init                     
+      0,0          593.576          1    593.576,0    593.576,0    593.576     593.576          0,0  Enter Data@main.c:75            
+      0,0          560.426        380      1.474,0      1.367,0      1.233       9.781        542,0  Exit Data@training.c:104        
+      0,0          559.690        380      1.472,0      1.396,0      1.228       5.567        366,0  Enter Data@training.c:104       
+      0,0          419.556        380      1.104,0      1.041,0        911       3.636        281,0  Enter Data@training.c:231       
+      0,0          400.042        380      1.052,0        977,0        868       3.548        275,0  Exit Data@training.c:231        
+      0,0          399.100        380      1.050,0        988,0        867       3.581        278,0  Enter Data@training.c:402       
+      0,0          392.190        380      1.032,0        959,0        847       3.251        294,0  Exit Data@training.c:402        
+      0,0          386.744          5     77.348,0     63.061,0     28.602     128.122     39.842,0  Enter Data@main.c:81            
+      0,0          324.086          3    108.028,0      8.693,0      4.997     310.396    175.265,0  Enqueue Upload@main.c:75        
+      0,0          295.477          1    295.477,0    295.477,0    295.477     295.477          0,0  Exit Data@main.c:99             
+      0,0          289.497          1    289.497,0    289.497,0    289.497     289.497          0,0  Enter Data@main.c:163           
+      0,0          286.926          2    143.463,0    143.463,0      8.834     278.092    190.394,0  Enqueue Download@main.c:99      
+      0,0          224.503          1    224.503,0    224.503,0    224.503     224.503          0,0  Enter Data@main.c:269           
+      0,0          171.261         10     17.126,0     13.812,0     12.494      43.462      9.417,0  Update@main.c:222               
+      0,0          169.764          2     84.882,0     84.882,0     10.817     158.947    104.743,0  Enqueue Upload@main.c:163       
+      0,0          124.293         10     12.429,0     10.145,0      9.043      31.197      6.733,0  Enqueue Download@main.c:222     
+      0,0           93.644         10      9.364,0      5.835,0      4.836      38.857     10.448,0  Update@main.c:190               
+      0,0           71.296         10      7.129,0      5.340,0      4.724      22.578      5.462,0  Enqueue Upload@main.c:202       
+      0,0           71.079          1     71.079,0     71.079,0     71.079      71.079          0,0  Enqueue Upload@main.c:269       
+      0,0           53.884         10      5.388,0      4.723,0      3.843       9.481      1.804,0  Enqueue Upload@main.c:190       
+      0,0           22.484          5      4.496,0      4.221,0      3.954       5.805        769,0  Exit Data@main.c:95             
+      0,0           20.603          1     20.603,0     20.603,0     20.603      20.603          0,0  Exit Data@main.c:238            
+      0,0           19.965          1     19.965,0     19.965,0     19.965      19.965          0,0  Wait@main.c:269                 
+      0,0           19.374          1     19.374,0     19.374,0     19.374      19.374          0,0  Compute Construct@training.c:128
+      0,0           16.228          1     16.228,0     16.228,0     16.228      16.228          0,0  Enqueue Launch@training.c:128   
+      0,0           16.194          1     16.194,0     16.194,0     16.194      16.194          0,0  Update@main.c:279               
+      0,0           12.240          1     12.240,0     12.240,0     12.240      12.240          0,0  Enqueue Download@main.c:279     
+      0,0            9.862          1      9.862,0      9.862,0      9.862       9.862          0,0  Wait@main.c:75                  
+      0,0            9.560          1      9.560,0      9.560,0      9.560       9.560          0,0  Enter Data@main.c:174           
+      0,0            8.796          1      8.796,0      8.796,0      8.796       8.796          0,0  Enter Data@main.c:184           
+      0,0            7.515          5      1.503,0      1.172,0        975       2.854        781,0  Wait@main.c:81                  
+      0,0            4.187          1      4.187,0      4.187,0      4.187       4.187          0,0  Wait@main.c:163                 
+      0,0            3.192          1      3.192,0      3.192,0      3.192       3.192          0,0  Exit Data@main.c:288            
+      0,0            2.105          1      2.105,0      2.105,0      2.105       2.105          0,0  Exit Data@training.c:128        
+      0,0            1.988          1      1.988,0      1.988,0      1.988       1.988          0,0  Enter Data@training.c:128       
+      0,0            1.709          1      1.709,0      1.709,0      1.709       1.709          0,0  Wait@main.c:331                 
+      0,0            1.398          1      1.398,0      1.398,0      1.398       1.398          0,0  Wait@main.c:99                  
+      0,0            1.360          1      1.360,0      1.360,0      1.360       1.360          0,0  Wait@main.c:238                 
+      0,0            1.322          1      1.322,0      1.322,0      1.322       1.322          0,0  Wait@main.c:174                 
+      0,0            1.291          1      1.291,0      1.291,0      1.291       1.291          0,0  Wait@main.c:288                 
+      0,0            1.123          1      1.123,0      1.123,0      1.123       1.123          0,0  Wait@main.c:184                 
+      0,0                0          3          0,0          0,0          0           0          0,0  Alloc@main.c:163                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:174                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:184                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:269                
+      0,0                0          4          0,0          0,0          0           0          0,0  Alloc@main.c:75                 
+      0,0                0         20          0,0          0,0          0           0          0,0  Alloc@main.c:81                 
+      0,0                0          3          0,0          0,0          0           0          0,0  Create@main.c:163               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:174               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:184               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:269               
+      0,0                0          4          0,0          0,0          0           0          0,0  Create@main.c:75                
+      0,0                0         20          0,0          0,0          0           0          0,0  Create@main.c:81                
+      0,0                0          5          0,0          0,0          0           0          0,0  Delete@main.c:238               
+      0,0                0          1          0,0          0,0          0           0          0,0  Delete@main.c:288               
+      0,0                0         20          0,0          0,0          0           0          0,0  Delete@main.c:95                
+      0,0                0          4          0,0          0,0          0           0          0,0  Delete@main.c:99                
+      0,0                0         30          0,0          0,0          0           0          0,0  Free@main.c:99                  
+
+Generated:
+	/home/alumnos/capmc/capmc-26/TelAviv/practica/altes-prestacions-feedforward/logs/V3-fusion-base/nsys/aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.nsys-rep
+	/home/alumnos/capmc/capmc-26/TelAviv/practica/altes-prestacions-feedforward/logs/V3-fusion-base/nsys/aolin-gpu-1-gpu0-NVIDIAGeForceRTX5070.sqlite
+
+==================================================
+GPU 1: NVIDIA GeForce RTX 3080
+==================================================
+--- Repetició 1 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.148931 sec)
+
+--- Repetició 2 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.146366 sec)
+
+--- Repetició 3 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.134142 sec)
+
+--- Repetició 4 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.134536 sec)
+
+--- Repetició 5 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.134904 sec)
+
+--- Profiling nsys (NVIDIA GeForce RTX 3080) -> logs/V3-fusion-base/nsys/aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep
+
+Training...
+Epoch 0 Loss: 0.364048
+Epoch 1 Loss: 0.314874
+Epoch 2 Loss: 0.131806
+Epoch 3 Loss: 0.065417
+Epoch 4 Loss: 0.040671
+Epoch 5 Loss: 0.026117
+Epoch 6 Loss: 0.021655
+Epoch 7 Loss: 0.016448
+Epoch 8 Loss: 0.012973
+Epoch 9 Loss: 0.011119
+
+Testing...
+
+Total encerts = 930 (/946) 
+
+
+Goodbye! (0.139557 sec)
+
+Collecting data...
+Generating '/tmp/nsys-capmc-26/nsys-report-1677.qdstrm'
+Press Ctrl-C to stop symbol files downloading
+[1/7] [0%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [0%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [1%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [2%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [5%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [8%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [11%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [14%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [=17%                        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [==19%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [==20%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [===================81%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [===================82%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [=======================96%  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [========================98% ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [========================100%] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep[1/7] [========================100%] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep
+[2/7] [0%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [1%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [2%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [3%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [4%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [5%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [6%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [7%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [8%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [9%                          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [10%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [11%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [12%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [13%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [14%                         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=15%                        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=16%                        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=17%                        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==18%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==19%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==20%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==21%                       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===22%                      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===23%                      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===24%                      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====25%                     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====26%                     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====27%                     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====28%                     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====29%                    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====30%                    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====31%                    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====32%                    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======33%                   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======34%                   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======35%                   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======36%                  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======37%                  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======38%                  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======39%                  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========40%                 ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========41%                 ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========42%                 ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=========43%                ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=========44%                ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=========45%                ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=========46%                ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==========47%               ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==========48%               ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==========49%               ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===========50%              ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===========51%              ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===========52%              ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===========53%              ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [============54%             ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [============55%             ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [============56%             ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [============57%             ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=============58%            ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=============59%            ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=============60%            ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==============61%           ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==============62%           ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==============63%           ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==============64%           ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===============65%          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===============66%          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===============67%          ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [================68%         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [================69%         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [================70%         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [================71%         ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=================72%        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=================73%        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=================74%        ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==================75%       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==================76%       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==================77%       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [==================78%       ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===================79%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===================80%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===================81%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [===================82%      ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====================83%     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====================84%     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [====================85%     ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====================86%    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====================87%    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====================88%    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=====================89%    ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======================90%   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======================91%   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [======================92%   ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======================93%  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======================94%  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======================95%  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [=======================96%  ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========================97% ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========================98% ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========================99% ] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========================100%] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite[2/7] [========================100%] aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite
+[3/7] Executing 'cuda_api_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)          Name        
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  --------------------
+     35,0       30.207.415         25   1.208.296,0       3.470,0         442   3.348.341  1.451.110,0  cuStreamSynchronize 
+     34,0       29.530.201     11.025       2.678,0       2.605,0       2.273      28.149        464,0  cuLaunchKernel      
+     20,0       17.283.794          1  17.283.794,0  17.283.794,0  17.283.794  17.283.794          0,0  cuMemHostAlloc      
+      5,0        5.066.882          3   1.688.960,0     220.465,0       9.976   4.836.441  2.727.828,0  cuMemFreeHost       
+      1,0          947.215         32      29.600,0       2.621,0       1.181     117.050     40.535,0  cuMemFree_v2        
+      0,0          650.739         32      20.335,0       2.604,0       1.185     108.161     28.657,0  cuMemAlloc_v2       
+      0,0          643.483          1     643.483,0     643.483,0     643.483     643.483          0,0  cuModuleLoadDataEx  
+      0,0          638.319          2     319.159,0     319.159,0       7.353     630.966    440.961,0  cuMemAllocHost_v2   
+      0,0          584.669         16      36.541,0       5.167,0       3.912     284.165     76.472,0  cuMemcpyHtoDAsync_v2
+      0,0          376.872         13      28.990,0       5.676,0       4.407     294.689     79.878,0  cuMemcpyDtoHAsync_v2
+      0,0           35.373         11       3.215,0       2.756,0       2.397       7.215      1.375,0  cuEventRecord       
+      0,0           34.213         10       3.421,0       2.959,0       2.355       6.641      1.411,0  cuMemsetD32Async    
+      0,0            8.780          3       2.926,0       2.099,0         617       6.064      2.816,0  cuEventCreate       
+      0,0            7.261         11         660,0         583,0         427       1.589        320,0  cuEventSynchronize  
+      0,0            4.844          3       1.614,0         317,0         255       4.272      2.301,0  cuCtxSetCurrent     
+      0,0            4.573          1       4.573,0       4.573,0       4.573       4.573          0,0  cuStreamCreate      
+
+[4/7] Executing 'cuda_gpu_kern_sum' stats report
+
+ Time (%)  Total Time (ns)  Instances  Avg (ns)  Med (ns)  Min (ns)  Max (ns)   StdDev (ns)                      Name                     
+ --------  ---------------  ---------  --------  --------  --------  ---------  -----------  ---------------------------------------------
+     39,0       39.695.930      1.524  26.047,0  21.136,0     4.128  1.087.878     36.439,0  training_training_c_forward_prop_batch_168   
+     18,0       18.177.291      1.520  11.958,0   6.192,0     2.464     33.664     12.133,0  training_training_c_back_prop_layer_batch_438
+     17,0       17.292.154        380  45.505,0  45.536,0    31.744     46.176        750,0  training_training_c_feed_input_batch_104     
+      6,0        6.685.378      1.140   5.864,0   5.664,0     2.240      9.792      3.021,0  training_training_c_back_prop_layer_batch_452
+      6,0        6.642.759        380  17.480,0  17.472,0    17.312     17.793         33,0  training_training_c_compute_loss_batch_231   
+      5,0        5.069.531      1.520   3.335,0   2.496,0     1.376      7.264      2.163,0  training_training_c_update_weights_542       
+      3,0        3.192.651      1.520   2.100,0   2.112,0     1.984      2.240         43,0  training_training_c_back_prop_layer_batch_417
+      1,0        1.872.841      1.520   1.232,0   1.216,0     1.184      1.440         42,0  training_training_c_update_weights_547       
+      1,0        1.836.106      1.140   1.610,0   1.600,0     1.440      1.824         61,0  training_training_c_back_prop_layer_batch_410
+      0,0          473.958        380   1.247,0   1.248,0     1.216      1.280         11,0  training_training_c_back_prop_layer_batch_402
+      0,0            9.888          1   9.888,0   9.888,0     9.888      9.888          0,0  training_training_c_feed_input_rows_128      
+
+[5/7] Executing 'cuda_gpu_mem_time_sum' stats report
+
+ Time (%)  Total Time (ns)  Count  Avg (ns)  Med (ns)  Min (ns)  Max (ns)  StdDev (ns)           Operation          
+ --------  ---------------  -----  --------  --------  --------  --------  -----------  ----------------------------
+     66,0          357.923     16  22.370,0     704,0       640   189.089     53.423,0  [CUDA memcpy Host-to-Device]
+     32,0          175.105     13  13.469,0   1.312,0     1.024   158.945     43.711,0  [CUDA memcpy Device-to-Host]
+      0,0            3.552     10     355,0     352,0       352       384         10,0  [CUDA memset]               
+
+[6/7] Executing 'cuda_gpu_mem_size_sum' stats report
+
+ Total (MB)  Count  Avg (MB)  Med (MB)  Min (MB)  Max (MB)  StdDev (MB)           Operation          
+ ----------  -----  --------  --------  --------  --------  -----------  ----------------------------
+ 5,706          16  0,357     0,008     0,008     2,587     0,797        [CUDA memcpy Host-to-Device]
+ 2,632          13  0,202     0,000     0,000     2,587     0,716        [CUDA memcpy Device-to-Host]
+ 0,000          10  0,000     0,000     0,000     0,000     0,000        [CUDA memset]               
+
+[7/7] Executing 'openacc_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls   Avg (ns)     Med (ns)    Min (ns)    Max (ns)   StdDev (ns)                Name              
+ --------  ---------------  ---------  -----------  -----------  ---------  ----------  -----------  --------------------------------
+     17,0       28.585.775         10  2.858.577,0  2.985.367,0  1.406.689   3.370.412    576.016,0  Wait@main.c:222                 
+     10,0       17.394.903         10  1.739.490,0      8.026,0      7.065  17.320.107  5.474.470,0  Update@main.c:202               
+      4,0        8.073.617      1.524      5.297,0      4.198,0      3.691   1.370.404     34.997,0  Compute Construct@training.c:168
+      4,0        7.274.627      1.520      4.785,0      4.162,0      3.648     589.214     15.022,0  Compute Construct@training.c:438
+      4,0        6.615.427      1.520      4.352,0      4.152,0      3.683      59.766      1.528,0  Compute Construct@training.c:542
+      4,0        6.572.407      1.520      4.324,0      4.145,0      3.626      12.138        623,0  Compute Construct@training.c:547
+      3,0        6.463.104      1.520      4.252,0      4.100,0      3.662      10.248        565,0  Compute Construct@training.c:417
+      3,0        5.879.260      1.520      3.867,0      3.304,0      2.897     587.837     15.001,0  Enqueue Launch@training.c:438   
+      3,0        5.343.812      1.524      3.506,0      3.347,0      2.946       8.872        553,0  Enqueue Launch@training.c:168   
+      3,0        5.278.069      1.520      3.472,0      3.307,0      2.910      58.878      1.497,0  Enqueue Launch@training.c:542   
+      3,0        5.229.940      1.520      3.440,0      3.298,0      2.870      11.182        544,0  Enqueue Launch@training.c:547   
+      3,0        5.151.033      1.520      3.388,0      3.270,0      2.891       9.270        487,0  Enqueue Launch@training.c:417   
+      3,0        4.939.757      1.140      4.333,0      4.132,0      3.680      12.209        655,0  Compute Construct@training.c:452
+      3,0        4.918.795      1.140      4.314,0      4.113,0      3.657      28.989        985,0  Compute Construct@training.c:410
+      2,0        4.506.555      1.140      3.953,0        940,0        832   3.374.039     99.901,0  Enter Data@training.c:410       
+      2,0        3.910.332      1.140      3.430,0      3.284,0      2.904       9.494        525,0  Enqueue Launch@training.c:452   
+      2,0        3.901.769      1.140      3.422,0      3.281,0      2.903      10.708        576,0  Enqueue Launch@training.c:410   
+      1,0        2.085.173      1.524      1.368,0      1.293,0      1.130       5.394        349,0  Exit Data@training.c:168        
+      1,0        2.064.793      1.524      1.354,0      1.293,0      1.155       3.790        265,0  Enter Data@training.c:168       
+      1,0        1.723.182        380      4.534,0      4.232,0      3.694      40.670      1.967,0  Compute Construct@training.c:104
+      1,0        1.691.126        380      4.450,0      4.272,0      3.836       7.810        562,0  Compute Construct@training.c:231
+      1,0        1.651.202        380      4.345,0      4.199,0      3.727       7.404        523,0  Compute Construct@training.c:402
+      1,0        1.626.734          1  1.626.734,0  1.626.734,0  1.626.734   1.626.734          0,0  Wait@main.c:279                 
+      0,0        1.554.157      1.520      1.022,0        930,0        826       3.963        346,0  Enter Data@training.c:438       
+      0,0        1.547.749      1.520      1.018,0        937,0        789       5.809        377,0  Exit Data@training.c:438        
+      0,0        1.418.194      1.140      1.244,0        955,0        810     244.382      7.215,0  Exit Data@training.c:452        
+      0,0        1.362.435        380      3.585,0      3.359,0      2.949      30.566      1.483,0  Enqueue Launch@training.c:104   
+      0,0        1.338.404        380      3.522,0      3.395,0      3.073       6.722        444,0  Enqueue Launch@training.c:231   
+      0,0        1.314.491        380      3.459,0      3.349,0      2.981       6.358        436,0  Enqueue Launch@training.c:402   
+      0,0        1.304.149      1.520        858,0        768,0        647      21.835        637,0  Exit Data@training.c:417        
+      0,0        1.273.082      1.520        837,0        775,0        658       5.241        302,0  Exit Data@training.c:542        
+      0,0        1.269.608      1.520        835,0        762,0        646       5.245        329,0  Exit Data@training.c:547        
+      0,0        1.266.369      1.520        833,0        767,0        661       3.596        284,0  Enter Data@training.c:542       
+      0,0        1.234.753      1.520        812,0        752,0        661       3.914        264,0  Enter Data@training.c:547       
+      0,0        1.220.135      1.520        802,0        752,0        659       3.165        236,0  Enter Data@training.c:417       
+      0,0        1.172.084      1.140      1.028,0        955,0        821       3.457        296,0  Enter Data@training.c:452       
+      0,0        1.129.351      1.140        990,0        936,0        801       6.168        304,0  Exit Data@training.c:410        
+      0,0          680.645          1    680.645,0    680.645,0    680.645     680.645          0,0  Device Init                     
+      0,0          569.568        380      1.498,0      1.368,0      1.218      13.069        697,0  Enter Data@training.c:104       
+      0,0          543.944        380      1.431,0      1.325,0      1.175       8.493        483,0  Exit Data@training.c:104        
+      0,0          535.683          1    535.683,0    535.683,0    535.683     535.683          0,0  Enter Data@main.c:75            
+      0,0          409.064        380      1.076,0      1.037,0        864       3.098        228,0  Exit Data@training.c:231        
+      0,0          407.367        380      1.072,0        993,0        886       3.889        323,0  Enter Data@training.c:231       
+      0,0          390.617        380      1.027,0        973,0        870       3.195        261,0  Enter Data@training.c:402       
+      0,0          383.630        380      1.009,0        964,0        825       3.112        222,0  Exit Data@training.c:402        
+      0,0          339.835          5     67.967,0     61.651,0     25.340      99.586     30.736,0  Enter Data@main.c:81            
+      0,0          327.848          1    327.848,0    327.848,0    327.848     327.848          0,0  Exit Data@main.c:99             
+      0,0          310.468          2    155.234,0    155.234,0     13.963     296.505    199.787,0  Enqueue Download@main.c:99      
+      0,0          306.735          3    102.245,0     14.493,0      4.845     287.397    160.418,0  Enqueue Upload@main.c:75        
+      0,0          287.882          1    287.882,0    287.882,0    287.882     287.882          0,0  Enter Data@main.c:163           
+      0,0          238.922          1    238.922,0    238.922,0    238.922     238.922          0,0  Enter Data@main.c:269           
+      0,0          165.567          2     82.783,0     82.783,0     11.737     153.830    100.474,0  Enqueue Upload@main.c:163       
+      0,0          163.291         10     16.329,0     12.917,0     10.954      41.949      9.213,0  Update@main.c:222               
+      0,0          120.766         10     12.076,0      9.786,0      8.114      30.589      6.653,0  Enqueue Download@main.c:222     
+      0,0           87.300         10      8.730,0      5.530,0      4.362      37.068     10.050,0  Update@main.c:190               
+      0,0           69.023          1     69.023,0     69.023,0     69.023      69.023          0,0  Enqueue Upload@main.c:269       
+      0,0           68.997         10      6.899,0      5.589,0      4.848      16.680      3.540,0  Enqueue Upload@main.c:202       
+      0,0           46.277         10      4.627,0      4.215,0      3.239       8.500      1.717,0  Enqueue Upload@main.c:190       
+      0,0           42.075          1     42.075,0     42.075,0     42.075      42.075          0,0  Wait@main.c:269                 
+      0,0           23.675          5      4.735,0      4.319,0      4.165       6.379        927,0  Exit Data@main.c:95             
+      0,0           21.917          1     21.917,0     21.917,0     21.917      21.917          0,0  Exit Data@main.c:238            
+      0,0           19.728          1     19.728,0     19.728,0     19.728      19.728          0,0  Compute Construct@training.c:128
+      0,0           17.409          1     17.409,0     17.409,0     17.409      17.409          0,0  Enqueue Launch@training.c:128   
+      0,0           13.895          1     13.895,0     13.895,0     13.895      13.895          0,0  Update@main.c:279               
+      0,0           10.526          1     10.526,0     10.526,0     10.526      10.526          0,0  Wait@main.c:75                  
+      0,0           10.323          1     10.323,0     10.323,0     10.323      10.323          0,0  Enqueue Download@main.c:279     
+      0,0           10.106          1     10.106,0     10.106,0     10.106      10.106          0,0  Enter Data@main.c:184           
+      0,0            8.750          1      8.750,0      8.750,0      8.750       8.750          0,0  Enter Data@main.c:174           
+      0,0            7.741          5      1.548,0      1.195,0      1.069       3.003        820,0  Wait@main.c:81                  
+      0,0            5.034          1      5.034,0      5.034,0      5.034       5.034          0,0  Wait@main.c:163                 
+      0,0            3.427          1      3.427,0      3.427,0      3.427       3.427          0,0  Exit Data@main.c:288            
+      0,0            3.078          1      3.078,0      3.078,0      3.078       3.078          0,0  Wait@main.c:99                  
+      0,0            2.120          1      2.120,0      2.120,0      2.120       2.120          0,0  Enter Data@training.c:128       
+      0,0            1.726          1      1.726,0      1.726,0      1.726       1.726          0,0  Exit Data@training.c:128        
+      0,0            1.614          1      1.614,0      1.614,0      1.614       1.614          0,0  Wait@main.c:331                 
+      0,0            1.427          1      1.427,0      1.427,0      1.427       1.427          0,0  Wait@main.c:174                 
+      0,0            1.251          1      1.251,0      1.251,0      1.251       1.251          0,0  Wait@main.c:288                 
+      0,0            1.205          1      1.205,0      1.205,0      1.205       1.205          0,0  Wait@main.c:238                 
+      0,0            1.027          1      1.027,0      1.027,0      1.027       1.027          0,0  Wait@main.c:184                 
+      0,0                0          3          0,0          0,0          0           0          0,0  Alloc@main.c:163                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:174                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:184                
+      0,0                0          1          0,0          0,0          0           0          0,0  Alloc@main.c:269                
+      0,0                0          4          0,0          0,0          0           0          0,0  Alloc@main.c:75                 
+      0,0                0         20          0,0          0,0          0           0          0,0  Alloc@main.c:81                 
+      0,0                0          3          0,0          0,0          0           0          0,0  Create@main.c:163               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:174               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:184               
+      0,0                0          1          0,0          0,0          0           0          0,0  Create@main.c:269               
+      0,0                0          4          0,0          0,0          0           0          0,0  Create@main.c:75                
+      0,0                0         20          0,0          0,0          0           0          0,0  Create@main.c:81                
+      0,0                0          5          0,0          0,0          0           0          0,0  Delete@main.c:238               
+      0,0                0          1          0,0          0,0          0           0          0,0  Delete@main.c:288               
+      0,0                0         20          0,0          0,0          0           0          0,0  Delete@main.c:95                
+      0,0                0          4          0,0          0,0          0           0          0,0  Delete@main.c:99                
+      0,0                0         30          0,0          0,0          0           0          0,0  Free@main.c:99                  
+
+Generated:
+	/home/alumnos/capmc/capmc-26/TelAviv/practica/altes-prestacions-feedforward/logs/V3-fusion-base/nsys/aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.nsys-rep
+	/home/alumnos/capmc/capmc-26/TelAviv/practica/altes-prestacions-feedforward/logs/V3-fusion-base/nsys/aolin-gpu-1-gpu1-NVIDIAGeForceRTX3080.sqlite
