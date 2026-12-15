@@ -1,0 +1,21 @@
+#!/bin/bash
+#SBATCH -N 1 # number of nodes
+#SBATCH --exclusive
+#SBATCH --partition=cuda-ext.q
+## Si la cua demana reservar la GPU explícitament, descomenteu:
+## #SBATCH --gres=gpu:1
+
+module add nvidia-hpc-sdk
+
+SRC="main.c common/common.c configuration/config.c layer/layer.c randomizer/randomizer.c initialize/initialize.c training/training.c"
+
+# -Minfo=accel: mostra quins bucles s'han paral·lelitzat i quines còpies es generen
+nvc -O3 -acc=gpu -Minfo=accel $SRC -o exec_acc -lm
+
+nvidia-smi --query-gpu=name --format=csv,noheader
+./exec_acc configuration/configfile.txt
+
+## Profiling: temps de kernels vs transferències (descomenteu per analitzar)
+## nsys profile --stats=true -o perfil_acc ./exec_acc configuration/configfile.txt
+## Llistat de kernels i transferències en temps d'execució:
+## NVCOMPILER_ACC_NOTIFY=3 ./exec_acc configuration/configfile.txt

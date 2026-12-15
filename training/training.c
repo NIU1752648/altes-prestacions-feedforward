@@ -10,7 +10,17 @@
  *  Descripció:
  *  Funcions per entrenar la xarxa neuronal.
  *
- * TODO: Comentar bé aquestes funcions perquè són les que han de paral·lelitzar!!
+ *  Versió OpenACC 1 (per patró):
+ *  Cada funció manté l'estructura original (un patró cada vegada) i els seus
+ *  bucles s'executen a la GPU amb "#pragma acc parallel loop". Totes les dades
+ *  (pesos, biaixos, activacions, gradients i datasets) ja són a la GPU des de
+ *  main.c ("enter data"), de manera que tots els kernels porten "present(...)":
+ *  si alguna dada no hi fos, el programa falla en lloc de copiar-la a cada crida.
+ *
+ *  Dins dels kernels es fan servir punters locals (float *w = lay[i]...) en
+ *  lloc d'accedir a lay[i] directament. Així no cal copiar l'estructura lay a
+ *  la GPU (només els vectors) i el compilador sap que els punters no se
+ *  solapen.
  */
 
 #include "training.h"
@@ -18,32 +28,52 @@
 #include <math.h>
 #include <stdio.h>
 
+// Datasets en arrays contigus (vegeu flatten_patterns a main.c).
+// X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
+char* X = NULL;
+float* Y = NULL;
 
 /**
- * @brief Inicialitza la capa incial de la xarxa (input layer) amb l'entrada
- *que volem reconeixer.
+ * @brief Inicialitza la capa inicial de la xarxa (input layer) amb l'entrada
+ * que volem reconèixer.
  *
- * @param i Índex de l'element del conjunt d'entrenament que farem servir.
+ * @details La imatge ja és a la GPU (set), de manera que la còpia es fa
+ * GPU -> GPU i no cal cap transferència pel PCIe.
+ *
+ * @param set Conjunt de patrons contigu (X o el de test), present a la GPU.
+ * @param i Índex del patró dins de set.
  **/
-void feed_input(int i) {
-    for (int j = 0; j < num_neurons[0]; j++)
-        lay[0].actv[j] = input[i][j];
+void feed_input(const char* set, int i) {
+    int n = num_neurons[0];
+    float* actv = lay[0].actv;
+    const char* img = set + (size_t)i * n;
+
+    #pragma acc parallel loop present(actv[0:n], img[0:n])
+    for (int j = 0; j < n; j++)
+        actv[j] = img[j];
 }
 
 /**
  * @brief Inicialitza les matrius de variacions de pesos (dw) i els vectors de
  * variació de bias (dbias) de totes les capes.
  *
- * @param Això cal fer-ho per cada batch, així es poden acumular les variacions
- * per tots els patrons del batch i aplicar-les a l'acabar de processar tot el 
- * batch.
+ * @details Cal fer-ho per cada batch, així es poden acumular les variacions
+ * de tots els patrons del batch i aplicar-les en acabar el batch. Cada
+ * element és independent: un fil per element.
  **/
 void init_deltas() {
     for (int i = 0; i < num_layers - 1; i++) {
-        for (int j = 0; j < num_neurons[i]; j++) 
-            lay[i].dbias[j] = 0.0;
-        for (int j = 0; j < num_neurons[i + 1] * num_neurons[i]; j++) 
-            lay[i].dw[j] = 0.0;
+        int n = num_neurons[i], m = num_neurons[i + 1];
+        float* dbias = lay[i].dbias;
+        float* dw = lay[i].dw;
+
+        #pragma acc parallel loop present(dbias[0:n])
+        for (int j = 0; j < n; j++)
+            dbias[j] = 0.0;
+
+        #pragma acc parallel loop present(dw[0:n*m])
+        for (int j = 0; j < m * n; j++)
+            dw[j] = 0.0;
     }
 }
 
@@ -51,128 +81,162 @@ void init_deltas() {
  * @brief Propagació dels valors de les neurones de l'entrada (valors a la input
  * layer) a la resta de capes de la xarxa fins a obtenir una predicció (sortida)
  *
- * @details La capa d'entrada (input layer = capa 0) ja ha estat inicialitzada
- * amb els valors de l'entrada que volem reconeixer. Així, el for més extern
- * (sobre i) recorre totes les capes de la xarxa a partir de la primera capa
- * hidden (capa 1). El for intern (sobre j) recorre les neurones de la capa i
- * calculant el seu valor d'activació [lay[i].actv[j]]. El valor d'activació de
- * cada neurona depén de l'exitació de la neurona calculada en el for més intern
- * (sobre k) [lay[i].z[j]]. El valor d'exitació s'inicialitza amb el biax de la
- * neurona corresponent [j] (lay[i].bias[j]) i es calcula multiplicant el valor
- *          d'activació de les neurones de la capa anterior (i-1) pels pesos de
- * les connexions (out_weights) entre les dues capes. Finalment, el valor
- * d'activació de la neurona (j) es calcula fent servir la funció RELU
- * (REctified Linear Unit) si la capa (j) és una capa oculta (hidden) o la
- * funció Sigmoid si es tracte de la capa de sortida.
- *
+ * @details Les capes s'han de calcular en ordre (cada capa necessita
+ * l'anterior), per tant el bucle sobre i continua a la CPU i llança un kernel
+ * per capa. Dins del kernel:
+ *   - cada neurona j (independent) va a un gang;
+ *   - el producte escalar sobre k es reparteix entre els fils vector del gang
+ *     amb una reducció. Els accessos w[j*n_prev + k] són consecutius en k.
+ * Després s'aplica RELU (capes ocultes) o Sigmoid (capa de sortida).
  */
 void forward_prop() {
     for (int i = 1; i < num_layers; i++) {
-        if (debug == 1) printf("Valors activació capa %d \n", i);
-        for (int j = 0; j < num_neurons[i]; j++) {
-            lay[i].z[j] = lay[i].bias[j];
-            for (int k = 0; k < num_neurons[i - 1]; k++)
-                lay[i].z[j] +=
-                    ((lay[i - 1].out_weights[j * num_neurons[i - 1] + k]) *
-                     (lay[i - 1].actv[k]));
-            if (i < num_layers - 1)  // Relu Activation Function for Hidden Layers
-                lay[i].actv[j] = ((lay[i].z[j]) < 0) ? 0 : lay[i].z[j];
-            else  // Sigmoid Activation Function for Output Layer
-                lay[i].actv[j] = 1 / (1 + exp(-lay[i].z[j]));
-            if (debug == 1) printf("%f %f ", lay[i].actv[j], lay[i].z[j]);
+        int n = num_neurons[i], n_prev = num_neurons[i - 1];
+        int sortida = (i == num_layers - 1);
+        float* w = lay[i - 1].out_weights;
+        float* actv_prev = lay[i - 1].actv;
+        float* bias = lay[i].bias;
+        float* z = lay[i].z;
+        float* actv = lay[i].actv;
+
+        #pragma acc parallel loop gang \
+            present(w[0:n*n_prev], actv_prev[0:n_prev], bias[0:n], z[0:n], actv[0:n])
+        for (int j = 0; j < n; j++) {
+            float s = bias[j];
+            #pragma acc loop vector reduction(+:s)
+            for (int k = 0; k < n_prev; k++)
+                s += w[j * n_prev + k] * actv_prev[k];
+            z[j] = s;
+            if (!sortida)  // Relu Activation Function for Hidden Layers
+                actv[j] = (s < 0) ? 0 : s;
+            else           // Sigmoid Activation Function for Output Layer
+                actv[j] = 1 / (1 + exp(-s));
         }
-        if (debug == 1) printf("\n\n");
+
+        if (debug == 1) {
+            // Només en depuració: baixa la capa per poder-la imprimir
+            #pragma acc update host(actv[0:n], z[0:n])
+            printf("Valors activació capa %d \n", i);
+            for (int j = 0; j < n; j++)
+                printf("%f %f ", actv[j], z[j]);
+            printf("\n\n");
+        }
     }
-}
-
-/** 
- * @brief Calcula la funció de perdua per cada patró i l'acumulat fins el punt actual 
- * d'entrenament
- * 
- * @details La funció de pèrdua (loss function) en l'entrenament 
- * d'una xarxa neuronal multivivell és essencialment una mesura de com de malament li 
- * va a la xarxa per realitzar la tasca per a la qual està sent entrenada, donades les 
- * seves sortides actuals en comparació amb les sortides desitjades (ground truth).
- * Fem servir la funció de loss Entropia Creuada Binària (Binary Cross-Entropy o Log Loss)
- * que s'utilitza per a problemes de classificació quan la capa de sortida fa servir una 
- * funció d'activació sigmoide.
-*/
-float compute_loss(int i) {
-    double tmpcost = 0, p;
-
-    for (int j = 0; j < num_neurons[num_layers - 1]; j++) {
-        p = lay[num_layers - 1].actv[j];
-        if (lay[num_layers - 1].actv[j] < EPSILON) p = EPSILON;
-        else if(lay[num_layers - 1].actv[j] > 1 - EPSILON) p = 1 - EPSILON;
-
-        tmpcost += desired_outputs[i][j] * log(p) + (1 - desired_outputs[i][j]) * log(1.0 - p);
-    }
-    return -tmpcost/num_neurons[num_layers - 1];
 }
 
 /**
- * @brief Calcula el gradient que es necessari aplicar als pesos de les
+ * @brief Calcula la funció de pèrdua del patró i i l'acumula a *loss.
+ *
+ * @details Fem servir l'Entropia Creuada Binària (Binary Cross-Entropy o Log
+ * Loss), adequada per a classificació amb sigmoide a la sortida.
+ *
+ * Paral·lelització: la capa de sortida només té 10 neurones, així que el
+ * càlcul es fa en un sol fil de la GPU (acc serial). El que importa és que
+ * l'acumulador *loss viu a la GPU: així no cal baixar la loss a la CPU per
+ * cada patró (19.000 sincronitzacions), sinó un sol cop per epoch. A més,
+ * l'acumulació segueix el mateix ordre que la versió seqüencial.
+ *
+ * @param i Índex del patró (per a Y).
+ * @param loss Acumulador de la loss de l'epoch, present a la GPU.
+ */
+void compute_loss(int i, float* loss) {
+    int n = num_neurons[num_layers - 1];
+    float* actv = lay[num_layers - 1].actv;
+    const float* y = Y + (size_t)i * n;
+
+    #pragma acc serial present(actv[0:n], y[0:n], loss[0:1])
+    {
+        double tmpcost = 0, p;
+        for (int j = 0; j < n; j++) {
+            p = actv[j];
+            if (actv[j] < EPSILON) p = EPSILON;
+            else if (actv[j] > 1 - EPSILON) p = 1 - EPSILON;
+
+            tmpcost += y[j] * log(p) + (1 - y[j]) * log(1.0 - p);
+        }
+        // Arrodonim a float abans de sumar, com feia la versió original
+        loss[0] += (float)(-tmpcost / n);
+    }
+}
+
+/**
+ * @brief Calcula la contribució d'una capa al gradient (es crida per a totes
+ * les capes des de back_prop).
+ *
+ * @details Tres kernels, un per cada càlcul de la capa i:
+ *   1. dz i dbias (un fil per neurona j). A la sortida dz depèn de l'error
+ *      (actv - y); a les ocultes, de la derivada de RELU.
+ *   2. dw[j*n_prev + k] += dz[j] * actv_prev[k]: cada element el modifica un
+ *      sol fil, per tant no hi ha conflictes (collapse(2) sobre j i k).
+ *   3. Error cap enrere, dactv_prev[k] = sum_j w[j*n_prev + k] * dz[j].
+ *      El codi original recorre j per fora i fa "dactv[k] +=": en paral·lel,
+ *      diversos fils escriurien el mateix element (condició de carrera).
+ *      Girant els bucles, cada fil calcula un sol k i només ell l'escriu.
+ *      Fils consecutius llegeixen k consecutius, accessos agrupats.
+ *      Per a la capa d'entrada (i == 1) no cal calcular-lo.
+ */
+static void back_prop_layer(int i, int p) {
+    int n = num_neurons[i], n_prev = num_neurons[i - 1];
+    int sortida = (i == num_layers - 1);
+    float* dz = lay[i].dz;
+    float* z = lay[i].z;
+    float* actv = lay[i].actv;
+    float* dactv = lay[i].dactv;
+    float* dbias = lay[i].dbias;
+    float* w = lay[i - 1].out_weights;
+    float* dw = lay[i - 1].dw;
+    float* actv_prev = lay[i - 1].actv;
+    float* dactv_prev = lay[i - 1].dactv;
+    const float* y = Y + (size_t)p * num_neurons[num_layers - 1];
+
+    // 1. dz i dbias
+    if (sortida) {
+        #pragma acc parallel loop present(dz[0:n], actv[0:n], dbias[0:n], y[0:n])
+        for (int j = 0; j < n; j++) {
+            dz[j] = (actv[j] - y[j]) * actv[j] * (1 - actv[j]);
+            dbias[j] += dz[j];
+        }
+    } else {
+        #pragma acc parallel loop present(dz[0:n], z[0:n], dactv[0:n], dbias[0:n])
+        for (int j = 0; j < n; j++) {
+            dz[j] = (z[j] >= 0) ? dactv[j] : 0;
+            dbias[j] += dz[j];
+        }
+    }
+
+    // 2. Gradient dels pesos
+    #pragma acc parallel loop collapse(2) \
+        present(dw[0:n*n_prev], dz[0:n], actv_prev[0:n_prev])
+    for (int j = 0; j < n; j++)
+        for (int k = 0; k < n_prev; k++)
+            dw[j * n_prev + k] += dz[j] * actv_prev[k];
+
+    // 3. Error cap enrere
+    if (i > 1) {
+        #pragma acc parallel loop gang vector \
+            present(dactv_prev[0:n_prev], w[0:n*n_prev], dz[0:n])
+        for (int k = 0; k < n_prev; k++) {
+            float s = 0;
+            #pragma acc loop seq
+            for (int j = 0; j < n; j++)
+                s += w[j * n_prev + k] * dz[j];
+            dactv_prev[k] = s;
+        }
+    }
+}
+
+/**
+ * @brief Calcula el gradient que és necessari aplicar als pesos de les
  * connexions entre neurones per corregir els errors de predicció
  *
- * @details Calcula dos vectors de correcció per cada capa de la xarxa, un per
- * corregir els pesos de les connexions de la neurona (j) amb la capa anterior
- *          (lay[i-1].dw[j]) i un segon per corregir el biax de cada neurona de
- * la capa actual (lay[i].bias[j]). Hi ha un tractament diferent per la capa de
- * sortida (num_layesr -1) perquè aquest és l'única cas en el que l'error es
- * conegut (lay[num_layers-1].actv[j] - desired_outputs[p][j]). Això es pot
- * veure en els dos primers fors. Per totes les capes ocultes (hidden layers) no
- * es pot saber el valor d'activació esperat per a cada neurona i per tant es fa
- * una estimació. Aquest càlcul es fa en el doble for que recorre totes les
- * capes ocultes (sobre i) neurona a neurona (sobre j). Es pot veure com en cada
- * cas es fa una estimació de quines hauríen de ser les activacions de les
- * neurones de la capa anterior (lay[i-1].dactv[k] = lay[i-1].out_weights[j*
- * num_neurons[i-1] + k] * lay[i].dz[j];), excepte pel cas de la capa d'entrada
- * (input layer) que és coneguda (imatge d'entrada).
- *
+ * @details Recorre les capes de la sortida cap a l'entrada; cada capa
+ * necessita el dactv que deixa la següent, per tant aquest bucle és
+ * seqüencial i la feina de cada capa es fa a la GPU (back_prop_layer).
+ * Els gradients (dw, dbias) s'acumulen per a tot el batch.
  */
 void back_prop(int p) {
-    // Output Layer
-    for (int k = 0; k < num_neurons[num_layers - 2]; k++) 
-        lay[num_layers - 2].dactv[k] = 0;
-
-    for (int j = 0; j < num_neurons[num_layers - 1]; j++) {
-        lay[num_layers - 1].dz[j] =
-            (lay[num_layers - 1].actv[j] - desired_outputs[p][j]) *
-            (lay[num_layers - 1].actv[j]) * (1 - lay[num_layers - 1].actv[j]);
-        lay[num_layers - 1].dbias[j] += lay[num_layers - 1].dz[j];
-    }
-
-    for (int j = 0; j < num_neurons[num_layers - 1]; j++) {
-        for (int k = 0; k < num_neurons[num_layers - 2]; k++) {
-            lay[num_layers - 2].dw[j * num_neurons[num_layers - 2] + k] +=
-                (lay[num_layers - 1].dz[j] * lay[num_layers - 2].actv[k]);
-            lay[num_layers - 2].dactv[k] +=          
-                lay[num_layers - 2].out_weights[j * num_neurons[num_layers - 2] + k] *
-                lay[num_layers - 1].dz[j];
-        }
-    }
-
-    // Hidden Layers
-    for (int i = num_layers - 2; i > 0; i--) {
-        if ( i > 1 )
-            for (int k = 0; k < num_neurons[i - 1]; k++)
-                lay[i - 1].dactv[k] = 0;
-
-        for (int j = 0; j < num_neurons[i]; j++) {
-            lay[i].dz[j] = (lay[i].z[j] >= 0) ? lay[i].dactv[j] : 0;
-
-            for (int k = 0; k < num_neurons[i - 1]; k++) {
-                lay[i - 1].dw[j * num_neurons[i - 1] + k] +=
-                    lay[i].dz[j] * lay[i - 1].actv[k];
-
-                if (i > 1)
-                    lay[i - 1].dactv[k] +=
-                        lay[i - 1].out_weights[j * num_neurons[i - 1] + k] *
-                        lay[i].dz[j];
-            }
-            lay[i].dbias[j] += lay[i].dz[j];
-        }
-    }
+    for (int i = num_layers - 1; i > 0; i--)
+        back_prop_layer(i, p);
 }
 
 /**
@@ -180,17 +244,29 @@ void back_prop(int p) {
  * etapa d'acord amb els càlculs fet a la funció de back_prop i el factor
  * d'aprenentatge alpha
  *
+ * @details Tots els elements són independents: un fil per pes (collapse(2))
+ * i un fil per biaix. Es manté el comportament original: el biaix de la capa
+ * i s'actualitza amb el dbias de la capa i, per i < num_layers - 1 (el de la
+ * capa de sortida no s'actualitza mai).
+ *
  * @see back_prop
  */
 void update_weights(void) {
+    float a = alpha;
     for (int i = 0; i < num_layers - 1; i++) {
-        for (int j = 0; j < num_neurons[i + 1]; j++)
-            for (int k = 0; k < num_neurons[i]; k++)  // Update Weights
-                lay[i].out_weights[j * num_neurons[i] + k] =
-                    (lay[i].out_weights[j * num_neurons[i] + k]) -
-                    (alpha * lay[i].dw[j * num_neurons[i] + k]);
+        int n = num_neurons[i], m = num_neurons[i + 1];
+        float* w = lay[i].out_weights;
+        float* dw = lay[i].dw;
+        float* bias = lay[i].bias;
+        float* dbias = lay[i].dbias;
 
-        for (int j = 0; j < num_neurons[i]; j++)  // Update Bias
-            lay[i].bias[j] = lay[i].bias[j] - (alpha * lay[i].dbias[j]);
+        #pragma acc parallel loop collapse(2) present(w[0:n*m], dw[0:n*m])
+        for (int j = 0; j < m; j++)
+            for (int k = 0; k < n; k++)  // Update Weights
+                w[j * n + k] = w[j * n + k] - (a * dw[j * n + k]);
+
+        #pragma acc parallel loop present(bias[0:n], dbias[0:n])
+        for (int j = 0; j < n; j++)  // Update Bias
+            bias[j] = bias[j] - (a * dbias[j]);
     }
 }

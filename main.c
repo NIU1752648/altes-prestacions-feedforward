@@ -24,6 +24,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/time.h>
 
 //-----------FREE INPUT------------
@@ -31,6 +32,63 @@ void freeInput(int np, char** input) {
     for (int i = 0; i < np; i++)
         free(input[i]);
     free(input);
+}
+
+//-----------FLATTEN PATTERNS------------
+/**
+ * @brief Copia un conjunt de patrons (char**, una fila reservada per separat
+ * per patró) a un array contigu set[p*n + j], que es pot enviar a la GPU
+ * amb una sola directiva.
+ */
+char* flatten_patterns(char** set, int np, int n) {
+    char* flat = malloc((size_t)np * n);
+    for (int p = 0; p < np; p++)
+        memcpy(flat + (size_t)p * n, set[p], n);
+    return flat;
+}
+
+//-----------GPU DATA (NETWORK)------------
+/**
+ * @brief Primera còpia de la xarxa a la GPU (enter data).
+ *
+ * @details Pesos i biaixos es copien (copyin) perquè la CPU els ha
+ * inicialitzat; la resta de vectors (activacions, z, deltes i gradients)
+ * només es reserven (create) perquè la GPU els escriu abans de llegir-los.
+ * Es copien els vectors, no l'estructura lay: els kernels hi accedeixen amb
+ * punters locals.
+ */
+void gpu_enter_network() {
+    for (int i = 0; i < num_layers; i++) {
+        int n = num_neurons[i];
+        int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
+        float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
+        float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
+        #pragma acc enter data copyin(bias[0:n]) \
+                               create(actv[0:n], z[0:n], dactv[0:n], dbias[0:n], dz[0:n])
+        if (m > 0) {
+            float *w = lay[i].out_weights, *dw = lay[i].dw;
+            #pragma acc enter data copyin(w[0:n*m]) create(dw[0:n*m])
+        }
+    }
+}
+
+/**
+ * @brief Allibera la xarxa de la GPU (exit data). Els pesos finals es baixen
+ * (copyout) perquè la còpia de la CPU quedi actualitzada.
+ */
+void gpu_exit_network() {
+    for (int i = 0; i < num_layers; i++) {
+        int n = num_neurons[i];
+        int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
+        float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
+        float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
+        if (m > 0) {
+            float *w = lay[i].out_weights, *dw = lay[i].dw;
+            #pragma acc exit data copyout(w[0:n*m]) delete(dw[0:n*m])
+        }
+        #pragma acc exit data copyout(bias[0:n]) \
+                              delete(actv[0:n], z[0:n], dactv[0:n], dbias[0:n], dz[0:n])
+    }
 }
 
 //-----------PRINTRECOGNIZED------------
@@ -78,15 +136,35 @@ void train_neural_net() {
         exit(-1);
     }
 
+    // Dataset i sortides desitjades en arrays contigus, i a la GPU un sol cop
+    int n_in = num_neurons[0];
+    X = flatten_patterns(input, num_training_patterns, n_in);
+    Y = malloc((size_t)num_training_patterns * num_out_layer * sizeof(float));
+    for (int p = 0; p < num_training_patterns; p++)
+        for (int j = 0; j < num_out_layer; j++)
+            Y[p * num_out_layer + j] = desired_outputs[p][j];
+    freeInput(num_training_patterns, input);
+
+    #pragma acc enter data copyin(X[0:num_training_patterns*n_in], \
+                                  Y[0:num_training_patterns*num_out_layer])
+
     int ranpat[num_training_patterns];
 
     for (int p = 0; p < num_training_patterns; p++)
         ranpat[p] = p;
 
+    // Acumulador de la loss: viu a la GPU (compute_loss hi suma cada patró)
+    // i només es baixa un cop per epoch.
+    float loss = 0;
+    #pragma acc enter data create(loss)
+
     // Gradient Descent
     for (int it = 0; it < num_epochs; it++) {
-        float loss = 0;
-        // Train patterns randomly
+        loss = 0;
+        #pragma acc update device(loss)
+
+        // Train patterns randomly. La barreja és seqüencial i es fa a la CPU;
+        // ranpat no cal a la GPU perquè els índexs es passen com a escalars.
         for (int p = 0; p < num_training_patterns; p++) {
             int x = rando();
             int np = (x * x) % num_training_patterns;
@@ -100,18 +178,25 @@ void train_neural_net() {
             for (int i = nb*batch_size; i < (nb+1)*batch_size; i++) {
                 int p = ranpat[i];
 
-                feed_input(p);
+                feed_input(X, p);
                 forward_prop();
-                loss += compute_loss(p);
+                compute_loss(p, &loss);
                 back_prop(p);
             }
             update_weights();
         }
 
+        #pragma acc update host(loss)
         printf("Epoch %d Loss: %f\n", it, loss/num_training_patterns);
         if (debug == 1) getchar();
     }
-    freeInput(num_training_patterns, input);
+
+    #pragma acc exit data delete(loss, X[0:num_training_patterns*n_in], \
+                                 Y[0:num_training_patterns*num_out_layer])
+    free(X);
+    free(Y);
+    X = NULL;
+    Y = NULL;
 }
 
 //-----------TEST THE TRAINED NETWORK------------
@@ -126,16 +211,24 @@ void test_nn() {
         exit(-1);
     }
 
-    for (int i = 0; i < num_test_patterns; i++) {
-        for (int j = 0; j < num_neurons[0]; j++)
-            lay[0].actv[j] = rSet[i][j];
+    int n_in = num_neurons[0];
+    int n_out = num_neurons[num_layers - 1];
+    float* out = lay[num_layers - 1].actv;
+    char* Xt = flatten_patterns(rSet, num_test_patterns, n_in);
+    freeInput(num_test_patterns, rSet);
+    #pragma acc enter data copyin(Xt[0:num_test_patterns*n_in])
 
+    for (int i = 0; i < num_test_patterns; i++) {
+        feed_input(Xt, i);
         forward_prop();
+        // Només baixem les 10 sortides per decidir la predicció a la CPU
+        #pragma acc update host(out[0:n_out])
         printRecognized(i, lay[num_layers - 1]);
     }
 
     printf("\nTotal encerts = %d (/%d) \n", total, num_test_patterns);
-    freeInput(num_test_patterns, rSet);
+    #pragma acc exit data delete(Xt[0:num_test_patterns*n_in])
+    free(Xt);
 }
 
 //-----------MAIN-----------//
@@ -156,6 +249,11 @@ int main(int argc, char** argv) {
         exit(0);
     }
 
+    // Primera còpia de la xarxa a la GPU. Es fa abans de començar a mesurar
+    // perquè és part de la inicialització (com init) i inclou la creació del
+    // context de la GPU.
+    gpu_enter_network();
+
     // Start measuring time
     struct timeval begin;
     gettimeofday(&begin, 0);
@@ -168,6 +266,8 @@ int main(int argc, char** argv) {
 
     // Stop measuring time and calculate the elapsed time
     double elapsed = elapsedT(begin);
+
+    gpu_exit_network();
 
     if (dinit() != SUCCESS_DINIT)
         printf("Error in Dinitialization...\n");

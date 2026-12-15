@@ -26,10 +26,14 @@ extern float alpha;
 extern int debug;
 extern float** desired_outputs;
 
+// Datasets contigus, presents a la GPU durant l'entrenament
+extern char* X;
+extern float* Y;
+
 void init_deltas();
-void feed_input(int i);
+void feed_input(const char* set, int i);
 void forward_prop();
-float compute_loss(int i);
+void compute_loss(int i, float* loss);
 void back_prop(int p);
 void update_weights(void);
 
