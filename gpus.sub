@@ -1,0 +1,62 @@
+#!/bin/bash
+#SBATCH -N 1 # number of nodes
+#SBATCH --exclusive
+#SBATCH --partition=cuda-ext.q
+#SBATCH --gres=gpu:2   # les dues GPU del node; el node es tria amb -w (run_gpus.sh)
+#
+# Executa la versió OpenACC a cadascuna de les GPU del node, una darrere
+# l'altra. No es llança directament: feu servir run_gpus.sh.
+#
+# Variables (opcionals, les passa run_gpus.sh):
+#   REPS     repeticions per GPU (per defecte 1)
+#   RUN_SEQ  1 = executa també la seqüencial al mateix node (per a l'speedup)
+
+REPS=${REPS:-1}
+RUN_SEQ=${RUN_SEQ:-1}
+
+module load nvhpc
+
+SRC="main.c common/common.c configuration/config.c layer/layer.c randomizer/randomizer.c initialize/initialize.c training/training.c"
+
+# Mateix ordre de GPU a CUDA i a nvidia-smi (si no, els índexs poden no coincidir)
+export CUDA_DEVICE_ORDER=PCI_BUS_ID
+
+echo "Node: $(hostname)"
+echo "GPU assignades per Slurm: CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
+GPUS=${CUDA_VISIBLE_DEVICES//,/ }
+
+for g in $GPUS; do
+    NAME=$(nvidia-smi -i "$g" --query-gpu=name --format=csv,noheader)
+    echo
+    echo "=================================================="
+    echo "GPU $g: $NAME"
+    echo "=================================================="
+
+    # Només aquesta GPU visible: nvc genera codi per a la GPU que detecta,
+    # així que es compila per a cadascuna.
+    export CUDA_VISIBLE_DEVICES=$g
+    nvc -O3 -acc=gpu -Minfo=accel $SRC -o exec_acc_$g -lm 2> minfo_gpu$g.txt \
+        || { echo "Error de compilació:"; cat minfo_gpu$g.txt; continue; }
+    grep -i "implicit copy" minfo_gpu$g.txt && echo "ATENCIÓ: còpies implícites"
+    rm -f minfo_gpu$g.txt
+
+    for r in $(seq 1 "$REPS"); do
+        echo "--- Repetició $r ($NAME)"
+        ./exec_acc_$g configuration/configfile.txt
+    done
+    rm -f ./exec_acc_$g
+done
+
+if [ "$RUN_SEQ" = "1" ]; then
+    echo
+    echo "=================================================="
+    echo "Seqüencial (CPU de $(hostname))"
+    echo "=================================================="
+    module load gcc 2>/dev/null || module add gcc/13.2.1
+    gcc -Ofast $SRC -o exec_seq -lm
+    for r in $(seq 1 "$REPS"); do
+        echo "--- Repetició $r (seqüencial)"
+        ./exec_seq configuration/configfile.txt
+    done
+    rm -f ./exec_seq
+fi

@@ -1,10 +1,10 @@
 #!/bin/bash
 #SBATCH -N 1 # number of nodes
-#SBATCH --exclusive
-#SBATCH -w aolin-gpu-4
+## #SBATCH --exclusive
+#SBATCH -w aolin-gpu-1
 #SBATCH --partition=cuda-ext.q
 ## Reserva la 5070 payo
-## #SBATCH --gres=gpu:GeForceRTX5070:1
+#SBATCH --gres=gpu:GeForceRTX5070:1
 
 module load nvhpc
 
