@@ -11,7 +11,7 @@
 #   REPS     repeticions per GPU (per defecte 1)
 #   RUN_SEQ  1 = executa també la seqüencial al mateix node (per a l'speedup)
 #   PROFILE  1 = després de les repeticions, una execució més amb nsys per GPU
-#   LOGDIR   on es desen els informes de nsys (LOGDIR/nsys/)
+#   LOGDIR   on es desen els informes de nsys (LOGDIR/nsys/) i la sortida de -Minfo
 #   NVC_FLAGS  opcions d'optimització de nvc (per defecte -O3)
 
 REPS=${REPS:-1}
@@ -65,6 +65,9 @@ for g in $GPUS; do
     fi
     [ -n "$TP" ] && echo "Compilat amb $TP (CPU no reconeguda per nvc)"
     grep -i "implicit copy" "$MINFO" && echo "ATENCIÓ: còpies implícites"
+    # Es desa la sortida de -Minfo per poder citar al report les mides de
+    # gang/vector que ha generat el compilador
+    cp "$MINFO" "$LOGDIR/minfo-$(hostname -s)-gpu$g-$(echo "$NAME" | tr -cd '[:alnum:]').txt"
 
     for r in $(seq 1 "$REPS"); do
         echo "--- Repetició $r ($NAME)"
