@@ -1,0 +1,14 @@
+Node: aolin-gpu-4.uab.cat
+GPU assignades per Slurm: CUDA_VISIBLE_DEVICES=0,1
+
+==================================================
+GPU 0: NVIDIA GeForce GTX 1080 Ti
+==================================================
+Error de compilació:
+nvc-Error-Unsupported processor
+
+==================================================
+GPU 1: NVIDIA GeForce RTX 2070
+==================================================
+Error de compilació:
+nvc-Error-Unsupported processor
