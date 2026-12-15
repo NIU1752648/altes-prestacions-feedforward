@@ -34,6 +34,37 @@
 #define ACC_ASYNC
 #endif
 
+/*
+ * Segona cua (requereixen -DUSE_ASYNC):
+ *   -DLOSS_Q2  la loss es calcula a la cua 2, en paral·lel amb el backward
+ *              (alternativa a FUSE_LOSS)
+ *   -DBP_Q2    l'error cap enrere (dactv) de cada capa va a la cua 2, en
+ *              paral·lel amb dbias i dw (només sense FUSE_BP)
+ * ACC_ASYNC2: el kernel va a la cua 2 però abans espera, a la GPU i sense
+ * bloquejar la CPU, tot el que hi ha a la cua 1 (wait(1)).
+ */
+#if (defined(LOSS_Q2) || defined(BP_Q2)) && !defined(USE_ASYNC)
+#error "LOSS_Q2 i BP_Q2 requereixen USE_ASYNC"
+#endif
+#if defined(LOSS_Q2) && defined(FUSE_LOSS)
+#error "LOSS_Q2 i FUSE_LOSS són alternatives"
+#endif
+#if defined(BP_Q2) && defined(FUSE_BP)
+#error "BP_Q2 només s'aplica al backward no fusionat"
+#endif
+#define ACC_ASYNC2 async(2) wait(1)
+
+/*
+ * -DX_FLOAT: el dataset es guarda a la GPU en float (8 MB) en lloc de char
+ * (2 MB). El gather llegeix 4 vegades més bytes però s'estalvia la
+ * conversió char -> float.
+ */
+#ifdef X_FLOAT
+typedef float xin_t;
+#else
+typedef char xin_t;
+#endif
+
 extern int num_layers;
 extern layer* lay;
 extern int* num_neurons;
@@ -44,7 +75,7 @@ extern float** desired_outputs;
 extern int num_training_patterns;
 
 // Datasets contigus, presents a la GPU durant l'entrenament
-extern char* X;
+extern xin_t* X;
 extern float* Y;
 extern float* Yb;  // sortides desitjades del batch actual [B x num_out]
 extern float* Lp;  // FUSE_LOSS: loss de cada patró de l'epoch
@@ -54,7 +85,7 @@ extern float *W_all, *dW_all, *B_all, *dB_all;
 extern size_t n_W, n_B, n_B_upd;
 
 void feed_input_batch(const int* ranpat, int start, int B);
-void feed_input_rows(const char* set, int start, int B);
+void feed_input_rows(const xin_t* set, int start, int B);
 void forward_prop_batch(int B);
 void compute_loss_batch(int B, float* loss);
 void back_prop_batch(int B, int start);

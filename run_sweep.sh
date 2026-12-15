@@ -3,7 +3,7 @@
 # FWD_*, DW_SWAP i USE_ASYNC a training/). Cada variant fa REPS repeticions
 # a la 5070 i a la 3080 i una execució amb nsys.
 # Logs: logs/V2-gangvec-<variant>/ (passos 1-4), logs/V2-async*/ (pas 5),
-#       logs/V3-fusion-<pas>/ (pas 6)
+#       logs/V3-fusion-<pas>/ (pas 6), logs/V3-e-<variant>/ (pas 7)
 #
 # Ús:  ./run_sweep.sh <pas> [vector_length]
 #   pas 1   base, vl64, vl128, vl256        (vector_length del forward)
@@ -13,13 +13,19 @@
 #   pas 5   async (cua async(1)) i la seva base, totes dues amb vl64
 #   pas 6   fusió (branca OpenACC-V2.F), acumulativa sobre vl64 + async:
 #           base, a (backward), b (+ update), d (+ loss)
+#   pas 7   resta del pla de fusió, cada variant canvia una sola cosa
+#           respecte d'una base (per defecte la fusió completa; es pot
+#           passar com a segon argument, entre cometes):
+#           vl32, vl16 (forward), feedvl64, feedvl256 (gather), xfloat,
+#           lossq2 (loss a la cua 2 en lloc de FUSE_LOSS),
+#           bpq2 (dactv a la cua 2; backward sense fusionar)
 #
 # Exemples:  ./run_sweep.sh 1
 #            ./run_sweep.sh 2 128
 #
 # Resum:     ./summarize.sh logs/V2-gangvec-*
 
-PAS=${1:?Indiqueu el pas (1-6)}
+PAS=${1:?Indiqueu el pas (1-7)}
 VL=${2:-}
 REPS=${REPS:-5}
 BASE="-Ofast -gpu=fastmath"
@@ -54,5 +60,16 @@ case "$PAS" in
        run V3-fusion-a-bp   "$F -DFUSE_BP"
        run V3-fusion-b-upd  "$F -DFUSE_BP -DFUSE_UPD"
        run V3-fusion-d-loss "$F -DFUSE_BP -DFUSE_UPD -DFUSE_LOSS" ;;
+    7) F=${2:-"-DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP -DFUSE_UPD -DFUSE_LOSS"}
+       NOLOSS=${F/ -DFUSE_LOSS/}
+       NOBP=${NOLOSS/ -DFUSE_BP/}
+       run V3-e-base      "$F"
+       run V3-e-vl32      "${F/-DFWD_VL=64/-DFWD_VL=32}"
+       run V3-e-vl16      "${F/-DFWD_VL=64/-DFWD_VL=16}"
+       run V3-e-feedvl64  "$F -DFEED_VL=64"
+       run V3-e-feedvl256 "$F -DFEED_VL=256"
+       run V3-e-xfloat    "$F -DX_FLOAT"
+       run V3-e-lossq2    "$NOLOSS -DLOSS_Q2"
+       run V3-e-bpq2      "$NOBP -DBP_Q2" ;;
     *) echo "Pas desconegut: $PAS"; exit 1 ;;
 esac

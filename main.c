@@ -40,10 +40,11 @@ void freeInput(int np, char** input) {
  * per patró) a un array contigu set[p*n + j], que es pot enviar a la GPU
  * amb una sola directiva.
  */
-char* flatten_patterns(char** set, int np, int n) {
-    char* flat = malloc((size_t)np * n);
+xin_t* flatten_patterns(char** set, int np, int n) {
+    xin_t* flat = malloc((size_t)np * n * sizeof(xin_t));
     for (int p = 0; p < np; p++)
-        memcpy(flat + (size_t)p * n, set[p], n);
+        for (int j = 0; j < n; j++)  // amb X_FLOAT, conversió a float aquí
+            flat[(size_t)p * n + j] = set[p][j];
     return flat;
 }
 
@@ -201,6 +202,11 @@ void train_neural_net() {
         // (1934 / 50 = 38 batchs, 1900 patrons per epoch).
         int n_batches = num_training_patterns / batch_size;
         for (int nb = 0; nb < n_batches; nb++) {
+#if defined(LOSS_Q2)
+            // El gather i el forward del batch sobreescriuen actv i Yb, que
+            // la loss del batch anterior (cua 2) encara pot estar llegint
+            #pragma acc wait(2) async(1)
+#endif
             feed_input_batch(ranpat, nb * batch_size, batch_size);
             forward_prop_batch(batch_size);
 #if !defined(FUSE_LOSS)
@@ -215,16 +221,20 @@ void train_neural_net() {
 
         // Única espera de l'epoch: la CPU no pot llegir la loss (ni tornar a
         // barrejar ranpat) fins que la cua ha acabat tots els batchs.
+#if defined(LOSS_Q2)
+        // La loss de l'últim batch es calcula a la cua 2
+        #pragma acc wait(2) async(1)
+#endif
         #pragma acc update host(loss) ACC_ASYNC
 #ifdef USE_ASYNC
-        #pragma acc wait(1)
+        #pragma acc wait  // totes les cues
 #endif
         printf("Epoch %d Loss: %f\n", it, loss/num_training_patterns);
         if (debug == 1) getchar();
     }
 
 #ifdef USE_ASYNC
-    #pragma acc wait(1)
+    #pragma acc wait  // totes les cues
 #endif
 #if defined(FUSE_LOSS)
     #pragma acc exit data delete(Lp[0:num_training_patterns])
@@ -258,7 +268,7 @@ void test_nn() {
     int n_in = num_neurons[0];
     int n_out = num_neurons[num_layers - 1];
     float* out = lay[num_layers - 1].actv;
-    char* Xt = flatten_patterns(rSet, num_test_patterns, n_in);
+    xin_t* Xt = flatten_patterns(rSet, num_test_patterns, n_in);
     freeInput(num_test_patterns, rSet);
     #pragma acc enter data copyin(Xt[0:num_test_patterns*n_in])
 
@@ -274,7 +284,7 @@ void test_nn() {
         forward_prop_batch(B);
         #pragma acc update host(out[0:B*n_out]) ACC_ASYNC
 #ifdef USE_ASYNC
-        #pragma acc wait(1)  // les sortides han d'haver arribat abans de llegir-les
+        #pragma acc wait  // les sortides han d'haver arribat abans de llegir-les
 #endif
         for (int b = 0; b < B; b++)
             printRecognized(start + b, out + b * n_out);
@@ -282,7 +292,7 @@ void test_nn() {
 
     printf("\nTotal encerts = %d (/%d) \n", total, num_test_patterns);
 #ifdef USE_ASYNC
-    #pragma acc wait(1)
+    #pragma acc wait  // totes les cues
 #endif
     #pragma acc exit data delete(Xt[0:num_test_patterns*n_in])
     free(Xt);
@@ -326,7 +336,7 @@ int main(int argc, char** argv) {
 
     // Res no s'allibera mentre hi hagi feina a la cua
 #ifdef USE_ASYNC
-    #pragma acc wait(1)
+    #pragma acc wait  // totes les cues
 #endif
     gpu_exit_network();
 

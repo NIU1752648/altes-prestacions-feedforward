@@ -71,10 +71,22 @@
 #ifndef FUSE_VL
 #define FUSE_VL 128
 #endif
+// Fils per gang del gather del batch (-DFEED_VL=<n>)
+#ifndef FEED_VL
+#define FEED_VL 128
+#endif
+
+/*
+ * Pas c del pla (fusionar les 4 capes del forward en una regió): no
+ * s'implementa. Cada capa llegeix les activacions que escriu l'anterior, i
+ * dins d'una regió no hi ha barrera entre gangs: seria una condició de
+ * carrera. Només es podria fer amb un sol gang, que deixaria la capa
+ * 1024 -> 500 en un sol multiprocessador.
+ */
 
 // Datasets en arrays contigus (vegeu flatten_patterns a main.c).
 // X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
-char* X = NULL;
+xin_t* X = NULL;
 float* Y = NULL;
 // Sortides desitjades del batch actual, [B x num_out] (les omple
 // feed_input_batch). Els kernels del batch només indexen Yb, mai Y.
@@ -100,12 +112,17 @@ void feed_input_batch(const int* ranpat, int start, int B) {
     int n_in = num_neurons[0], n_out = num_neurons[num_layers - 1];
     int np = num_training_patterns;
     float* actv = lay[0].actv;
-    const char* x = X;
+    const xin_t* x = X;
     const float* y = Y;
     float* yb = Yb;
+    // La regió té dos bucles i es llança amb un sol nombre de gangs: es
+    // dimensiona per al bucle gran (B*n_in) perquè el compilador no la
+    // dimensioni pel petit (B*n_out), com passava a les regions fusionades.
+    int gangs = (B * n_in + FEED_VL - 1) / FEED_VL;
 
-    #pragma acc parallel ACC_ASYNC present(actv[0:B*n_in], x[0:np*n_in], y[0:np*n_out], \
-                                 yb[0:B*n_out], ranpat[0:np])
+    #pragma acc parallel ACC_ASYNC num_gangs(gangs) vector_length(FEED_VL) \
+        present(actv[0:B*n_in], x[0:np*n_in], y[0:np*n_out], \
+                yb[0:B*n_out], ranpat[0:np])
     {
         #pragma acc loop gang vector collapse(2)
         for (int b = 0; b < B; b++)
@@ -123,10 +140,10 @@ void feed_input_batch(const int* ranpat, int start, int B) {
  * @brief Carrega B patrons consecutius d'un conjunt (el de test) a la capa
  * d'entrada, a partir del patró start. Sense gather ni sortides desitjades.
  **/
-void feed_input_rows(const char* set, int start, int B) {
+void feed_input_rows(const xin_t* set, int start, int B) {
     int n_in = num_neurons[0];
     float* actv = lay[0].actv;
-    const char* img = set + (size_t)start * n_in;
+    const xin_t* img = set + (size_t)start * n_in;
 
     #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
         present(actv[0:B*n_in], img[0:B*n_in])
@@ -231,8 +248,16 @@ void compute_loss_batch(int B, float* loss) {
     float* actv = lay[num_layers - 1].actv;
     float* yb = Yb;
 
+#if defined(LOSS_Q2)
+    // Cua 2: espera el forward (cua 1) i s'executa en paral·lel amb el
+    // backward, que només llegeix actv i yb. Abans del gather del batch
+    // següent, la cua 1 espera la 2 (train_neural_net).
+    #pragma acc parallel ACC_ASYNC2 num_gangs(1) vector_length(128) \
+        present(actv[0:B*n], yb[0:B*n], loss[0:1])
+#else
     #pragma acc parallel ACC_ASYNC num_gangs(1) vector_length(128) \
         present(actv[0:B*n], yb[0:B*n], loss[0:1])
+#endif
     {
         float batch_loss = 0;
         #pragma acc loop vector reduction(+:batch_loss)
@@ -428,6 +453,25 @@ static void back_prop_layer_batch(int i, int B, int start) {
                 dz[b * n + j] = (z[b * n + j] >= 0) ? dactv[b * n + j] : 0;
     }
 
+#if defined(BP_Q2)
+    // BP_Q2: dactv a la cua 2, encuat just després de dz perquè només
+    // n'esperi el càlcul (wait(1)) i s'executi en paral·lel amb dbias i dw
+    // (cua 1). Llegeix w, que ningú escriu fins a update_weights.
+    // 4. Error cap enrere
+    if (i > 1) {
+        #pragma acc parallel loop ACC_ASYNC2 gang vector collapse(2) \
+            present(dactv_prev[0:B*n_prev], w[0:n*n_prev], dz[0:B*n])
+        for (int b = 0; b < B; b++)
+            for (int k = 0; k < n_prev; k++) {
+                float s = 0;
+                #pragma acc loop seq
+                for (int j = 0; j < n; j++)
+                    s += w[j * n_prev + k] * dz[b * n + j];
+                dactv_prev[b * n_prev + k] = s;
+            }
+    }
+#endif
+
     // 2. Gradient del biaix
     #pragma acc parallel loop ACC_ASYNC gang vector present(dbias[0:n], dz[0:B*n])
     for (int j = 0; j < n; j++) {
@@ -461,6 +505,7 @@ static void back_prop_layer_batch(int i, int B, int start) {
             dw[j * n_prev + k] = s;
         }
 
+#if !defined(BP_Q2)
     // 4. Error cap enrere
     if (i > 1) {
         #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
@@ -474,6 +519,10 @@ static void back_prop_layer_batch(int i, int B, int start) {
                 dactv_prev[b * n_prev + k] = s;
             }
     }
+#else
+    // La capa següent (dz) llegeix dactv_prev: la cua 1 espera la 2
+    #pragma acc wait(2) async(1)
+#endif
 }
 #endif  // FUSE_BP
 
