@@ -66,6 +66,11 @@
 #if defined(FUSE_LOSS) && !defined(FUSE_BP)
 #error "FUSE_LOSS requereix FUSE_BP"
 #endif
+// Fils per gang de les regions fusionades (128, com tria el compilador als
+// kernels separats); es pot canviar amb -DFUSE_VL=<n>
+#ifndef FUSE_VL
+#define FUSE_VL 128
+#endif
 
 // Datasets en arrays contigus (vegeu flatten_patterns a main.c).
 // X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
@@ -315,7 +320,18 @@ static void back_prop_layer_batch(int i, int B, int start) {
 #define LOSS_PRESENT
 #endif
 
-    #pragma acc parallel ACC_ASYNC \
+    // Mida de la graella fixada explícitament. Una regió amb diversos bucles
+    // es llança amb un sol nombre de gangs, i sense num_gangs el compilador
+    // el pot triar a partir d'un bucle petit (dbias, dactv o la loss, de 50
+    // iteracions), deixant el de dw (fins a 512.000 iteracions) amb molts
+    // pocs fils. Es dimensiona per al bucle més llarg; als curts els sobren
+    // fils, cosa molt més barata.
+    int iters = n * n_prev;
+    if (B * n_prev > iters) iters = B * n_prev;
+    if (n > iters) iters = n;
+    int gangs = (iters + FUSE_VL - 1) / FUSE_VL;
+
+    #pragma acc parallel ACC_ASYNC num_gangs(gangs) vector_length(FUSE_VL) \
         present(z[0:B*n], actv[0:B*n], dactv[0:B*n], dbias[0:n], \
                 w[0:n*n_prev], dw[0:n*n_prev], actv_prev[0:B*n_prev], \
                 dactv_prev[0:B*n_prev], yb[0:B*n_out]) LOSS_PRESENT
@@ -519,8 +535,10 @@ void update_weights(void) {
     // capa de sortida continua sense actualitzar-se.
     float *W = W_all, *dW = dW_all, *Bv = B_all, *dBv = dB_all;
     int nw = (int)n_W, nbu = (int)n_B_upd;
+    // Graella per al bucle llarg (els pesos), com al backward fusionat
+    int gangs = (nw + FUSE_VL - 1) / FUSE_VL;
 
-    #pragma acc parallel ACC_ASYNC present(W[0:nw], dW[0:nw], Bv[0:nbu], dBv[0:nbu])
+    #pragma acc parallel ACC_ASYNC num_gangs(gangs) vector_length(FUSE_VL) present(W[0:nw], dW[0:nw], Bv[0:nbu], dBv[0:nbu])
     {
         #pragma acc loop gang vector
         for (int t = 0; t < nw; t++)  // Update Weights
