@@ -1,11 +1,12 @@
 #!/bin/bash
 #SBATCH -N 1 # number of nodes
 #SBATCH --exclusive
+#SBATCH -w aolin-gpu-4
 #SBATCH --partition=cuda-ext.q
-## Si la cua demana reservar la GPU explícitament, descomenteu:
-## #SBATCH --gres=gpu:1
+## Reserva la 5070 payo
+## #SBATCH --gres=gpu:GeForceRTX5070:1
 
-module add nvidia-hpc-sdk
+module load nvhpc
 
 SRC="main.c common/common.c configuration/config.c layer/layer.c randomizer/randomizer.c initialize/initialize.c training/training.c"
 

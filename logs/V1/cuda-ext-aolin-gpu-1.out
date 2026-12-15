@@ -1,0 +1,109 @@
+main.c:
+gpu_enter_network:
+     68, Generating enter data create(dbias[:n],dactv[:n])
+         Generating enter data copyin(bias[:n])
+         Generating enter data create(dz[:n],actv[:n],z[:n])
+     71, Generating enter data copyin(w[:n*m])
+         Generating enter data create(dw[:n*m])
+gpu_exit_network:
+     88, Generating exit data delete(dw[:m*n])
+         Generating exit data copyout(w[:m*n])
+     91, Generating exit data delete(dbias[:n],dactv[:n])
+         Generating exit data copyout(bias[:n])
+         Generating exit data delete(z[:n],dz[:n],actv[:n])
+train_neural_net:
+    151, Generating enter data copyin(Y[:num_training_patterns*num_out_layer],X[:num_training_patterns*n_in])
+    162, Generating enter data create(loss)
+    168, Generating update device(loss)
+    190, Generating update self(loss)
+    196, Generating exit data delete(X[:num_training_patterns*n_in],loss,Y[:num_training_patterns*num_out_layer])
+test_nn:
+    221, Generating enter data copyin(Xt[:num_test_patterns*n_in])
+    226, Generating update self(out[:n_out])
+    231, Generating exit data delete(Xt[:num_test_patterns*n_in])
+common/common.c:
+configuration/config.c:
+layer/layer.c:
+randomizer/randomizer.c:
+initialize/initialize.c:
+training/training.c:
+feed_input:
+     52, Generating present(img[:n],actv[:n])
+         Generating implicit firstprivate(n,j)
+         Generating NVIDIA GPU code
+         52, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+init_deltas:
+     71, Generating present(dbias[:n])
+         Generating NVIDIA GPU code
+         71, #pragma acc loop gang, vector(1024) /* blockIdx.x threadIdx.x */
+     75, Generating present(dw[:n*m])
+         Generating NVIDIA GPU code
+         75, #pragma acc loop gang, vector(1024) /* blockIdx.x threadIdx.x */
+forward_prop:
+    104, Generating present(bias[:n],actv[:n],actv_prev[:n_prev],z[:n],w[:n_prev*n])
+         Generating NVIDIA GPU code
+        104, #pragma acc loop gang /* blockIdx.x */
+             Generating implicit private(s)
+        107, #pragma acc loop vector(128) /* threadIdx.x */
+             Generating reduction(+:s)
+    119, Generating update self(actv[:n],z[:n])
+compute_loss:
+    148, Generating present(loss[:1],y[:n],actv[:n])
+         Generating implicit firstprivate(n)
+         Accelerator serial kernel generated
+         Generating NVIDIA GPU code
+        148, Generating implicit private(tmpcost)
+        150, #pragma acc for seq
+             Generating implicit private(tmpcost,p)
+update_weights:
+    264, Generating present(w[:m*n],dw[:m*n])
+         Generating NVIDIA GPU code
+        264, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        265,   /* blockIdx.x threadIdx.x collapsed */
+    265, Generating implicit firstprivate(a)
+    269, Generating present(dbias[:n],bias[:n])
+         Generating implicit firstprivate(a)
+         Generating NVIDIA GPU code
+        269, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+back_prop_layer:
+    195, Generating present(dbias[:n],actv[:n],dz[:n],y[:n])
+         Generating implicit firstprivate(n,j)
+         Generating NVIDIA GPU code
+        195, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+    201, Generating present(dbias[:n],z[:n],dz[:n],dactv[:n])
+         Generating implicit firstprivate(n,j)
+         Generating NVIDIA GPU code
+        201, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+    210, Generating present(actv_prev[:n_prev],dz[:n],dw[:n*n_prev])
+         Generating implicit firstprivate(n_prev,n,j)
+         Generating NVIDIA GPU code
+        210, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        211,   /* blockIdx.x threadIdx.x collapsed */
+    218, Generating present(w[:n*n_prev],dz[:n],dactv_prev[:n_prev])
+         Generating implicit firstprivate(k,n_prev,n)
+         Generating NVIDIA GPU code
+        218, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+             Generating implicit private(s)
+        221, #pragma acc loop seq
+NVIDIA GeForce RTX 5070
+NVIDIA GeForce RTX 3080
+
+Training...
+Epoch 0 Loss: 0.363917
+Epoch 1 Loss: 0.327861
+Epoch 2 Loss: 0.141603
+Epoch 3 Loss: 0.084565
+Epoch 4 Loss: 0.047398
+Epoch 5 Loss: 0.027536
+Epoch 6 Loss: 0.022803
+Epoch 7 Loss: 0.016357
+Epoch 8 Loss: 0.012404
+Epoch 9 Loss: 0.010621
+
+Testing...
+
+Total encerts = 929 (/946) 
+
+
+Goodbye! (3.318735 sec)
+
