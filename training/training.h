@@ -25,16 +25,18 @@ extern char** input;
 extern float alpha;
 extern int debug;
 extern float** desired_outputs;
+extern int num_training_patterns;
 
 // Datasets contigus, presents a la GPU durant l'entrenament
 extern char* X;
 extern float* Y;
+extern float* Yb;  // sortides desitjades del batch actual [B x num_out]
 
-void init_deltas();
-void feed_input(const char* set, int i);
-void forward_prop();
-void compute_loss(int i, float* loss);
-void back_prop(int p);
+void feed_input_batch(const int* ranpat, int start, int B);
+void feed_input_rows(const char* set, int start, int B);
+void forward_prop_batch(int B);
+void compute_loss_batch(int B, float* loss);
+void back_prop_batch(int B);
 void update_weights(void);
 
 #endif

@@ -41,6 +41,10 @@ extern int* num_neurons;
 extern layer* lay;
 extern char** input;
 extern int debug;
+extern int batch_size;
+extern int num_test_patterns;
+extern int fwd_rows;
+extern int bwd_rows;
 
 int init();
 int dinit();

@@ -18,16 +18,22 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-layer create_layer(int number_of_neurons, int number_of_neurons_next_layer) {
+/**
+ * Versió per batch: actv i z guarden una fila per patró ([rows_fwd x n],
+ * índex [b*n + j]); dz i dactv, una fila per patró del batch
+ * ([rows_bwd x n]). Pesos, biaixos i gradients mantenen la mida original.
+ */
+layer create_layer(int number_of_neurons, int number_of_neurons_next_layer,
+                   int rows_fwd, int rows_bwd) {
     layer lay;
     lay.num_neu = number_of_neurons;
 
-    lay.actv = malloc(number_of_neurons * sizeof(float));
+    lay.actv = malloc((size_t)rows_fwd * number_of_neurons * sizeof(float));
     lay.bias = malloc(number_of_neurons * sizeof(float));
-    lay.z = malloc(number_of_neurons * sizeof(float));
-    lay.dactv = malloc(number_of_neurons * sizeof(float));
+    lay.z = malloc((size_t)rows_fwd * number_of_neurons * sizeof(float));
+    lay.dactv = malloc((size_t)rows_bwd * number_of_neurons * sizeof(float));
     lay.dbias = malloc(number_of_neurons * sizeof(float));
-    lay.dz = malloc(number_of_neurons * sizeof(float));
+    lay.dz = malloc((size_t)rows_bwd * number_of_neurons * sizeof(float));
 
     lay.out_weights = malloc(number_of_neurons * number_of_neurons_next_layer *
                              sizeof(float));

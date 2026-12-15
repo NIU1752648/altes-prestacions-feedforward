@@ -21,6 +21,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Files dels buffers d'activacions (vegeu create_layer):
+//  fwd_rows: actv i z, prou per a un batch o per a tot el test d'un cop.
+//  bwd_rows: dz i dactv, només s'usen a l'entrenament (un batch).
+int fwd_rows = 0;
+int bwd_rows = 0;
+
 //-----------INIT------------
 int init() {
     if (create_architecture() != SUCCESS_CREATE_ARCHITECTURE) {
@@ -48,9 +54,13 @@ int dinit() {
 int create_architecture() {
     lay = (layer *)malloc(num_layers * sizeof(layer));
 
+    bwd_rows = batch_size;
+    fwd_rows = (num_test_patterns > batch_size) ? num_test_patterns : batch_size;
+
     for (int i = 0; i < num_layers; i++)
         lay[i] = create_layer(num_neurons[i],
-                              (i < (num_layers - 1)) ? num_neurons[i + 1] : 0);
+                              (i < (num_layers - 1)) ? num_neurons[i + 1] : 0,
+                              fwd_rows, bwd_rows);
 
     // Initialize the weights
     if (initialize_weights() != SUCCESS_INIT_WEIGHTS) {

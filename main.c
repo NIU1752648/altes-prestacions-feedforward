@@ -52,8 +52,15 @@ char* flatten_patterns(char** set, int np, int n) {
  * @brief Primera còpia de la xarxa a la GPU (enter data).
  *
  * @details Pesos i biaixos es copien (copyin) perquè la CPU els ha
- * inicialitzat; la resta de vectors (activacions, z, deltes i gradients)
- * només es reserven (create) perquè la GPU els escriu abans de llegir-los.
+ * inicialitzat; la resta (activacions, z, deltes i gradients) només es
+ * reserva (create) perquè la GPU els escriu abans de llegir-los. actv i z
+ * tenen fwd_rows files (un batch o tot el test) i dz i dactv, bwd_rows (un
+ * batch).
+ *
+ * dbias sí que es copia, a zero: back_prop no escriu mai el de la capa
+ * d'entrada, però update_weights el fa servir (com a la versió original,
+ * on init_deltas el posava a zero a cada batch).
+ *
  * Es copien els vectors, no l'estructura lay: els kernels hi accedeixen amb
  * punters locals.
  */
@@ -61,10 +68,12 @@ void gpu_enter_network() {
     for (int i = 0; i < num_layers; i++) {
         int n = num_neurons[i];
         int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
+        int nf = fwd_rows * n, nb = bwd_rows * n;
         float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
         float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
-        #pragma acc enter data copyin(bias[0:n]) \
-                               create(actv[0:n], z[0:n], dactv[0:n], dbias[0:n], dz[0:n])
+        memset(dbias, 0, n * sizeof(float));
+        #pragma acc enter data copyin(bias[0:n], dbias[0:n]) \
+                               create(actv[0:nf], z[0:nf], dactv[0:nb], dz[0:nb])
         if (m > 0) {
             float *w = lay[i].out_weights, *dw = lay[i].dw;
             #pragma acc enter data copyin(w[0:n*m]) create(dw[0:n*m])
@@ -80,6 +89,7 @@ void gpu_exit_network() {
     for (int i = 0; i < num_layers; i++) {
         int n = num_neurons[i];
         int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
+        int nf = fwd_rows * n, nb = bwd_rows * n;
         float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
         float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
         if (m > 0) {
@@ -87,16 +97,17 @@ void gpu_exit_network() {
             #pragma acc exit data copyout(w[0:n*m]) delete(dw[0:n*m])
         }
         #pragma acc exit data copyout(bias[0:n]) \
-                              delete(actv[0:n], z[0:n], dactv[0:n], dbias[0:n], dz[0:n])
+                              delete(actv[0:nf], z[0:nf], dactv[0:nb], dbias[0:n], dz[0:nb])
     }
 }
 
 //-----------PRINTRECOGNIZED------------
-void printRecognized(int p, layer Output) {
+// out: les num_out_layer sortides del patró p
+void printRecognized(int p, const float* out) {
     int imax = 0;
 
     for (int i = 1; i < num_out_layer; i++)
-        if (Output.actv[i] > Output.actv[imax])
+        if (out[i] > out[imax])
             imax = i;
 
     if (imax == Validation[p])
@@ -106,7 +117,7 @@ void printRecognized(int p, layer Output) {
         printf("Patró %d sembla %c i és %d", p, '0' + imax,
                Validation[p]);
         for (int k = 0; k < num_out_layer; k++)
-            printf("   %f", Output.actv[k]);
+            printf("   %f", out[k]);
         printf("\n");
     }
 }
@@ -145,13 +156,21 @@ void train_neural_net() {
             Y[p * num_out_layer + j] = desired_outputs[p][j];
     freeInput(num_training_patterns, input);
 
+    // Yb: sortides desitjades del batch actual (les omple feed_input_batch)
+    Yb = malloc((size_t)batch_size * num_out_layer * sizeof(float));
+
     #pragma acc enter data copyin(X[0:num_training_patterns*n_in], \
-                                  Y[0:num_training_patterns*num_out_layer])
+                                  Y[0:num_training_patterns*num_out_layer]) \
+                           create(Yb[0:batch_size*num_out_layer])
 
     int ranpat[num_training_patterns];
 
     for (int p = 0; p < num_training_patterns; p++)
         ranpat[p] = p;
+
+    // ranpat es barreja a la CPU i s'envia a la GPU un cop per epoch
+    // (update device), on el fa servir el gather del batch.
+    #pragma acc enter data create(ranpat[0:num_training_patterns])
 
     // Acumulador de la loss: viu a la GPU (compute_loss hi suma cada patró)
     // i només es baixa un cop per epoch.
@@ -163,8 +182,8 @@ void train_neural_net() {
         loss = 0;
         #pragma acc update device(loss)
 
-        // Train patterns randomly. La barreja és seqüencial i es fa a la CPU;
-        // ranpat no cal a la GPU perquè els índexs es passen com a escalars.
+        // Train patterns randomly. La barreja és seqüencial i es fa a la CPU
+        // (mateix algorisme i llavor que la versió seqüencial).
         for (int p = 0; p < num_training_patterns; p++) {
             int x = rando();
             int np = (x * x) % num_training_patterns;
@@ -172,17 +191,15 @@ void train_neural_net() {
             ranpat[p] = ranpat[np];
             ranpat[np] = op;
         }
+        #pragma acc update device(ranpat[0:num_training_patterns])
 
+        // Com a l'original, només es fan els batchs complets
+        // (1934 / 50 = 38 batchs, 1900 patrons per epoch).
         for (int nb = 0; nb < num_training_patterns/batch_size; nb++) {
-            init_deltas();
-            for (int i = nb*batch_size; i < (nb+1)*batch_size; i++) {
-                int p = ranpat[i];
-
-                feed_input(X, p);
-                forward_prop();
-                compute_loss(p, &loss);
-                back_prop(p);
-            }
+            feed_input_batch(ranpat, nb * batch_size, batch_size);
+            forward_prop_batch(batch_size);
+            compute_loss_batch(batch_size, &loss);
+            back_prop_batch(batch_size);
             update_weights();
         }
 
@@ -191,12 +208,16 @@ void train_neural_net() {
         if (debug == 1) getchar();
     }
 
-    #pragma acc exit data delete(loss, X[0:num_training_patterns*n_in], \
-                                 Y[0:num_training_patterns*num_out_layer])
+    #pragma acc exit data delete(loss, ranpat[0:num_training_patterns], \
+                                 X[0:num_training_patterns*n_in], \
+                                 Y[0:num_training_patterns*num_out_layer], \
+                                 Yb[0:batch_size*num_out_layer])
     free(X);
     free(Y);
+    free(Yb);
     X = NULL;
     Y = NULL;
+    Yb = NULL;
 }
 
 //-----------TEST THE TRAINED NETWORK------------
@@ -218,12 +239,19 @@ void test_nn() {
     freeInput(num_test_patterns, rSet);
     #pragma acc enter data copyin(Xt[0:num_test_patterns*n_in])
 
-    for (int i = 0; i < num_test_patterns; i++) {
-        feed_input(Xt, i);
-        forward_prop();
-        // Només baixem les 10 sortides per decidir la predicció a la CPU
-        #pragma acc update host(out[0:n_out])
-        printRecognized(i, lay[num_layers - 1]);
+    // Els buffers d'activació tenen fwd_rows >= num_test_patterns files
+    // (create_architecture), així que el test es fa en blocs de fwd_rows
+    // patrons; amb la configuració actual, tot d'un cop. Les sortides
+    // (num_test_patterns x 10) es baixen un cop per bloc.
+    for (int start = 0; start < num_test_patterns; start += fwd_rows) {
+        int B = num_test_patterns - start;
+        if (B > fwd_rows) B = fwd_rows;
+
+        feed_input_rows(Xt, start, B);
+        forward_prop_batch(B);
+        #pragma acc update host(out[0:B*n_out])
+        for (int b = 0; b < B; b++)
+            printRecognized(start + b, out + b * n_out);
     }
 
     printf("\nTotal encerts = %d (/%d) \n", total, num_test_patterns);

@@ -41,7 +41,7 @@ extern int num_out_layer;
 extern int* Validation;
 extern int debug;
 
-void printRecognized(int p, layer Output);
+void printRecognized(int p, const float* out);
 void train_neural_net();
 void test_nn();
 

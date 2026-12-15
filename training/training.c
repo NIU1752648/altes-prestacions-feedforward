@@ -10,17 +10,20 @@
  *  Descripció:
  *  Funcions per entrenar la xarxa neuronal.
  *
- *  Versió OpenACC 1 (per patró):
- *  Cada funció manté l'estructura original (un patró cada vegada) i els seus
- *  bucles s'executen a la GPU amb "#pragma acc parallel loop". Totes les dades
- *  (pesos, biaixos, activacions, gradients i datasets) ja són a la GPU des de
- *  main.c ("enter data"), de manera que tots els kernels porten "present(...)":
- *  si alguna dada no hi fos, el programa falla en lloc de copiar-la a cada crida.
+ *  Versió OpenACC 2 (per batch):
+ *  Els pesos no canvien dins d'un batch, així que els B patrons del batch es
+ *  processen alhora. Les activacions de cada capa passen a ser matrius
+ *  [B x n] (índex [b*n + j]) i els productes matriu-vector de la versió 1
+ *  passen a ser productes matriu-matriu. Cada kernel fa B vegades més feina
+ *  i se'n llancen B vegades menys: el coll d'ampolla de la versió 1 era el
+ *  cost de llançar i sincronitzar uns 330.000 kernels petits.
  *
- *  Dins dels kernels es fan servir punters locals (float *w = lay[i]...) en
- *  lloc d'accedir a lay[i] directament. Així no cal copiar l'estructura lay a
- *  la GPU (només els vectors) i el compilador sap que els punters no se
- *  solapen.
+ *  L'algorisme no canvia: els gradients ja s'acumulaven sobre tot el batch
+ *  abans d'update_weights. Només canvia l'ordre d'algunes sumes.
+ *
+ *  Com a la versió 1, totes les dades són a la GPU des de main.c (enter
+ *  data), tots els kernels porten present(...) i s'hi accedeix amb punters
+ *  locals.
  */
 
 #include "training.h"
@@ -32,64 +35,76 @@
 // X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
 char* X = NULL;
 float* Y = NULL;
+// Sortides desitjades del batch actual, [B x num_out] (les omple
+// feed_input_batch). Els kernels del batch només indexen Yb, mai Y.
+float* Yb = NULL;
 
 /**
- * @brief Inicialitza la capa inicial de la xarxa (input layer) amb l'entrada
- * que volem reconèixer.
+ * @brief Carrega el batch a la capa d'entrada (i les seves sortides
+ * desitjades a Yb), recollint els patrons en l'ordre de ranpat.
  *
- * @details La imatge ja és a la GPU (set), de manera que la còpia es fa
- * GPU -> GPU i no cal cap transferència pel PCIe.
+ * @details ranpat és a la GPU (s'hi envia un cop per epoch), així que el
+ * gather es fa GPU -> GPU en un sol kernel: un fil per element de
+ * actv0[b][j] i un per element de Yb[b][j]. Les dues bucles van dins d'una
+ * mateixa regió parallel, per tant és un sol llançament.
  *
- * @param set Conjunt de patrons contigu (X o el de test), present a la GPU.
- * @param i Índex del patró dins de set.
+ * @param ranpat Ordre dels patrons de l'epoch, present a la GPU.
+ * @param start Posició del primer patró del batch dins de ranpat.
+ * @param B Patrons del batch.
  **/
-void feed_input(const char* set, int i) {
-    int n = num_neurons[0];
+void feed_input_batch(const int* ranpat, int start, int B) {
+    int n_in = num_neurons[0], n_out = num_neurons[num_layers - 1];
+    int np = num_training_patterns;
     float* actv = lay[0].actv;
-    const char* img = set + (size_t)i * n;
+    const char* x = X;
+    const float* y = Y;
+    float* yb = Yb;
 
-    #pragma acc parallel loop present(actv[0:n], img[0:n])
-    for (int j = 0; j < n; j++)
-        actv[j] = img[j];
-}
+    #pragma acc parallel present(actv[0:B*n_in], x[0:np*n_in], y[0:np*n_out], \
+                                 yb[0:B*n_out], ranpat[0:np])
+    {
+        #pragma acc loop gang vector collapse(2)
+        for (int b = 0; b < B; b++)
+            for (int j = 0; j < n_in; j++)
+                actv[b * n_in + j] = x[(size_t)ranpat[start + b] * n_in + j];
 
-/**
- * @brief Inicialitza les matrius de variacions de pesos (dw) i els vectors de
- * variació de bias (dbias) de totes les capes.
- *
- * @details Cal fer-ho per cada batch, així es poden acumular les variacions
- * de tots els patrons del batch i aplicar-les en acabar el batch. Cada
- * element és independent: un fil per element.
- **/
-void init_deltas() {
-    for (int i = 0; i < num_layers - 1; i++) {
-        int n = num_neurons[i], m = num_neurons[i + 1];
-        float* dbias = lay[i].dbias;
-        float* dw = lay[i].dw;
-
-        #pragma acc parallel loop present(dbias[0:n])
-        for (int j = 0; j < n; j++)
-            dbias[j] = 0.0;
-
-        #pragma acc parallel loop present(dw[0:n*m])
-        for (int j = 0; j < m * n; j++)
-            dw[j] = 0.0;
+        #pragma acc loop gang vector collapse(2)
+        for (int b = 0; b < B; b++)
+            for (int j = 0; j < n_out; j++)
+                yb[b * n_out + j] = y[(size_t)ranpat[start + b] * n_out + j];
     }
 }
 
 /**
- * @brief Propagació dels valors de les neurones de l'entrada (valors a la input
- * layer) a la resta de capes de la xarxa fins a obtenir una predicció (sortida)
+ * @brief Carrega B patrons consecutius d'un conjunt (el de test) a la capa
+ * d'entrada, a partir del patró start. Sense gather ni sortides desitjades.
+ **/
+void feed_input_rows(const char* set, int start, int B) {
+    int n_in = num_neurons[0];
+    float* actv = lay[0].actv;
+    const char* img = set + (size_t)start * n_in;
+
+    #pragma acc parallel loop gang vector collapse(2) \
+        present(actv[0:B*n_in], img[0:B*n_in])
+    for (int b = 0; b < B; b++)
+        for (int j = 0; j < n_in; j++)
+            actv[b * n_in + j] = img[b * n_in + j];
+}
+
+/**
+ * @brief Propagació endavant dels B patrons de la capa d'entrada.
  *
- * @details Les capes s'han de calcular en ordre (cada capa necessita
- * l'anterior), per tant el bucle sobre i continua a la CPU i llança un kernel
- * per capa. Dins del kernel:
- *   - cada neurona j (independent) va a un gang;
- *   - el producte escalar sobre k es reparteix entre els fils vector del gang
- *     amb una reducció. Els accessos w[j*n_prev + k] són consecutius en k.
- * Després s'aplica RELU (capes ocultes) o Sigmoid (capa de sortida).
+ * @details Per a cada capa (seqüencial, cada capa necessita l'anterior):
+ *     Z = A_prev · Wᵀ + bias,  A = RELU(Z) o Sigmoid(Z) a la sortida.
+ * Cada parell (patró b, neurona j) és independent i va a un gang
+ * (collapse(2)); el producte escalar sobre k es reparteix entre els fils
+ * vector del gang amb una reducció, amb accessos consecutius en k tant a w
+ * com a actv_prev. Un llançament per capa i batch (4) en lloc d'un per capa
+ * i patró (200).
+ *
+ * @param B Patrons a propagar (files de les matrius d'activació).
  */
-void forward_prop() {
+void forward_prop_batch(int B) {
     for (int i = 1; i < num_layers; i++) {
         int n = num_neurons[i], n_prev = num_neurons[i - 1];
         int sortida = (i == num_layers - 1);
@@ -99,24 +114,26 @@ void forward_prop() {
         float* z = lay[i].z;
         float* actv = lay[i].actv;
 
-        #pragma acc parallel loop gang \
-            present(w[0:n*n_prev], actv_prev[0:n_prev], bias[0:n], z[0:n], actv[0:n])
-        for (int j = 0; j < n; j++) {
-            float s = bias[j];
-            #pragma acc loop vector reduction(+:s)
-            for (int k = 0; k < n_prev; k++)
-                s += w[j * n_prev + k] * actv_prev[k];
-            z[j] = s;
-            if (!sortida)  // Relu Activation Function for Hidden Layers
-                actv[j] = (s < 0) ? 0 : s;
-            else           // Sigmoid Activation Function for Output Layer
-                actv[j] = 1 / (1 + exp(-s));
-        }
+        #pragma acc parallel loop gang collapse(2) \
+            present(w[0:n*n_prev], actv_prev[0:B*n_prev], bias[0:n], \
+                    z[0:B*n], actv[0:B*n])
+        for (int b = 0; b < B; b++)
+            for (int j = 0; j < n; j++) {
+                float s = bias[j];
+                #pragma acc loop vector reduction(+:s)
+                for (int k = 0; k < n_prev; k++)
+                    s += w[j * n_prev + k] * actv_prev[b * n_prev + k];
+                z[b * n + j] = s;
+                if (!sortida)  // Relu Activation Function for Hidden Layers
+                    actv[b * n + j] = (s < 0) ? 0 : s;
+                else           // Sigmoid Activation Function for Output Layer
+                    actv[b * n + j] = 1 / (1 + exp(-s));
+            }
 
         if (debug == 1) {
-            // Només en depuració: baixa la capa per poder-la imprimir
+            // Només en depuració: baixa el primer patró per imprimir-lo
             #pragma acc update host(actv[0:n], z[0:n])
-            printf("Valors activació capa %d \n", i);
+            printf("Valors activació capa %d (patró 0 del batch)\n", i);
             for (int j = 0; j < n; j++)
                 printf("%f %f ", actv[j], z[j]);
             printf("\n\n");
@@ -125,57 +142,76 @@ void forward_prop() {
 }
 
 /**
- * @brief Calcula la funció de pèrdua del patró i i l'acumula a *loss.
+ * @brief Calcula la funció de pèrdua dels B patrons del batch i l'acumula
+ * a *loss.
  *
- * @details Fem servir l'Entropia Creuada Binària (Binary Cross-Entropy o Log
- * Loss), adequada per a classificació amb sigmoide a la sortida.
+ * @details Entropia Creuada Binària (Binary Cross-Entropy o Log Loss), com
+ * a la versió seqüencial. Cada patró b la calcula un fil (10 sortides, en
+ * double i arrodonida a float, com abans) i els B valors se sumen amb una
+ * reducció.
  *
- * Paral·lelització: la capa de sortida només té 10 neurones, així que el
- * càlcul es fa en un sol fil de la GPU (acc serial). El que importa és que
- * l'acumulador *loss viu a la GPU: així no cal baixar la loss a la CPU per
- * cada patró (19.000 sincronitzacions), sinó un sol cop per epoch. A més,
- * l'acumulació segueix el mateix ordre que la versió seqüencial.
+ * El resultat s'ha de sumar a *loss, que viu a la GPU i només es baixa un
+ * cop per epoch. Una reducció normal tornaria el resultat a la CPU (una
+ * sincronització per batch), i fer que cada fil sumés amb atomic a *loss
+ * serialitzaria el kernel. Per això la regió fa servir un sol gang
+ * (num_gangs(1)): la reducció es fa entre els fils vector del gang i la
+ * suma final a *loss l'executa el gang un sol cop, tot en un llançament.
+ * Amb B = 50 n'hi ha prou amb un gang.
  *
- * @param i Índex del patró (per a Y).
+ * Diferència amb la seqüencial: la loss de l'epoch se suma en un altre
+ * ordre (per batch, en arbre), així que pot variar en els últims decimals.
+ * No afecta l'entrenament, només el valor impres.
+ *
+ * @param B Patrons del batch.
  * @param loss Acumulador de la loss de l'epoch, present a la GPU.
  */
-void compute_loss(int i, float* loss) {
+void compute_loss_batch(int B, float* loss) {
     int n = num_neurons[num_layers - 1];
     float* actv = lay[num_layers - 1].actv;
-    const float* y = Y + (size_t)i * n;
+    float* yb = Yb;
 
-    #pragma acc serial present(actv[0:n], y[0:n], loss[0:1])
+    #pragma acc parallel num_gangs(1) vector_length(128) \
+        present(actv[0:B*n], yb[0:B*n], loss[0:1])
     {
-        double tmpcost = 0, p;
-        for (int j = 0; j < n; j++) {
-            p = actv[j];
-            if (actv[j] < EPSILON) p = EPSILON;
-            else if (actv[j] > 1 - EPSILON) p = 1 - EPSILON;
-
-            tmpcost += y[j] * log(p) + (1 - y[j]) * log(1.0 - p);
+        float batch_loss = 0;
+        #pragma acc loop vector reduction(+:batch_loss)
+        for (int b = 0; b < B; b++) {
+            double tmpcost = 0, p;
+            for (int j = 0; j < n; j++) {
+                float a = actv[b * n + j];
+                float y = yb[b * n + j];
+                p = a;
+                if (a < EPSILON) p = EPSILON;
+                else if (a > 1 - EPSILON) p = 1 - EPSILON;
+                tmpcost += y * log(p) + (1 - y) * log(1.0 - p);
+            }
+            batch_loss += (float)(-tmpcost / n);
         }
-        // Arrodonim a float abans de sumar, com feia la versió original
-        loss[0] += (float)(-tmpcost / n);
+        loss[0] += batch_loss;
     }
 }
 
 /**
- * @brief Calcula la contribució d'una capa al gradient (es crida per a totes
- * les capes des de back_prop).
+ * @brief Calcula la contribució de la capa i al gradient per a tot el batch.
  *
- * @details Tres kernels, un per cada càlcul de la capa i:
- *   1. dz i dbias (un fil per neurona j). A la sortida dz depèn de l'error
- *      (actv - y); a les ocultes, de la derivada de RELU.
- *   2. dw[j*n_prev + k] += dz[j] * actv_prev[k]: cada element el modifica un
- *      sol fil, per tant no hi ha conflictes (collapse(2) sobre j i k).
- *   3. Error cap enrere, dactv_prev[k] = sum_j w[j*n_prev + k] * dz[j].
- *      El codi original recorre j per fora i fa "dactv[k] +=": en paral·lel,
- *      diversos fils escriurien el mateix element (condició de carrera).
- *      Girant els bucles, cada fil calcula un sol k i només ell l'escriu.
- *      Fils consecutius llegeixen k consecutius, accessos agrupats.
- *      Per a la capa d'entrada (i == 1) no cal calcular-lo.
+ * @details Quatre kernels:
+ *   1. dz[b][j]: a la sortida depèn de l'error (actv - y); a les capes
+ *      ocultes, de la derivada de RELU. Un fil per (b, j).
+ *   2. dbias[j] = sum_b dz[b][j]. Un fil per neurona j. Va en un kernel a
+ *      part: si es fusionés amb el de dw (que fa collapse sobre j i k), tots
+ *      els fils k d'una mateixa j escriurien dbias[j] alhora.
+ *   3. dw[j][k] = sum_b dz[b][j] * actv_prev[b][k] (dw = dZᵀ · A_prev). Un
+ *      fil per pes (collapse(2) sobre j i k); la suma sobre els B patrons
+ *      la fa el mateix fil. S'escriu amb "=" (no "+="), així que ja no cal
+ *      posar dw i dbias a zero abans de cada batch (init_deltas).
+ *   4. dactv_prev[b][k] = sum_j w[j][k] * dz[b][j] (dA_prev = dZ · W), un
+ *      fil per (b, k), cada fil escriu un sol element. No cal per a la capa
+ *      d'entrada (i == 1).
+ * Als kernels 2, 3 i 4 la suma es fa en el mateix ordre que la versió
+ * seqüencial (b creixent, j creixent), de manera que els gradients
+ * coincideixen amb els de la versió 1.
  */
-static void back_prop_layer(int i, int p) {
+static void back_prop_layer_batch(int i, int B) {
     int n = num_neurons[i], n_prev = num_neurons[i - 1];
     int sortida = (i == num_layers - 1);
     float* dz = lay[i].dz;
@@ -187,56 +223,72 @@ static void back_prop_layer(int i, int p) {
     float* dw = lay[i - 1].dw;
     float* actv_prev = lay[i - 1].actv;
     float* dactv_prev = lay[i - 1].dactv;
-    const float* y = Y + (size_t)p * num_neurons[num_layers - 1];
+    float* yb = Yb;
 
-    // 1. dz i dbias
+    // 1. dz
     if (sortida) {
-        #pragma acc parallel loop present(dz[0:n], actv[0:n], dbias[0:n], y[0:n])
-        for (int j = 0; j < n; j++) {
-            dz[j] = (actv[j] - y[j]) * actv[j] * (1 - actv[j]);
-            dbias[j] += dz[j];
-        }
+        #pragma acc parallel loop gang vector collapse(2) \
+            present(dz[0:B*n], actv[0:B*n], yb[0:B*n])
+        for (int b = 0; b < B; b++)
+            for (int j = 0; j < n; j++) {
+                float a = actv[b * n + j];
+                dz[b * n + j] = (a - yb[b * n + j]) * a * (1 - a);
+            }
     } else {
-        #pragma acc parallel loop present(dz[0:n], z[0:n], dactv[0:n], dbias[0:n])
-        for (int j = 0; j < n; j++) {
-            dz[j] = (z[j] >= 0) ? dactv[j] : 0;
-            dbias[j] += dz[j];
-        }
+        #pragma acc parallel loop gang vector collapse(2) \
+            present(dz[0:B*n], z[0:B*n], dactv[0:B*n])
+        for (int b = 0; b < B; b++)
+            for (int j = 0; j < n; j++)
+                dz[b * n + j] = (z[b * n + j] >= 0) ? dactv[b * n + j] : 0;
     }
 
-    // 2. Gradient dels pesos
-    #pragma acc parallel loop collapse(2) \
-        present(dw[0:n*n_prev], dz[0:n], actv_prev[0:n_prev])
-    for (int j = 0; j < n; j++)
-        for (int k = 0; k < n_prev; k++)
-            dw[j * n_prev + k] += dz[j] * actv_prev[k];
+    // 2. Gradient del biaix
+    #pragma acc parallel loop gang vector present(dbias[0:n], dz[0:B*n])
+    for (int j = 0; j < n; j++) {
+        float s = 0;
+        #pragma acc loop seq
+        for (int b = 0; b < B; b++)
+            s += dz[b * n + j];
+        dbias[j] = s;
+    }
 
-    // 3. Error cap enrere
-    if (i > 1) {
-        #pragma acc parallel loop gang vector \
-            present(dactv_prev[0:n_prev], w[0:n*n_prev], dz[0:n])
+    // 3. Gradient dels pesos
+    #pragma acc parallel loop gang vector collapse(2) \
+        present(dw[0:n*n_prev], dz[0:B*n], actv_prev[0:B*n_prev])
+    for (int j = 0; j < n; j++)
         for (int k = 0; k < n_prev; k++) {
             float s = 0;
             #pragma acc loop seq
-            for (int j = 0; j < n; j++)
-                s += w[j * n_prev + k] * dz[j];
-            dactv_prev[k] = s;
+            for (int b = 0; b < B; b++)
+                s += dz[b * n + j] * actv_prev[b * n_prev + k];
+            dw[j * n_prev + k] = s;
         }
+
+    // 4. Error cap enrere
+    if (i > 1) {
+        #pragma acc parallel loop gang vector collapse(2) \
+            present(dactv_prev[0:B*n_prev], w[0:n*n_prev], dz[0:B*n])
+        for (int b = 0; b < B; b++)
+            for (int k = 0; k < n_prev; k++) {
+                float s = 0;
+                #pragma acc loop seq
+                for (int j = 0; j < n; j++)
+                    s += w[j * n_prev + k] * dz[b * n + j];
+                dactv_prev[b * n_prev + k] = s;
+            }
     }
 }
 
 /**
- * @brief Calcula el gradient que és necessari aplicar als pesos de les
- * connexions entre neurones per corregir els errors de predicció
+ * @brief Calcula els gradients (dw, dbias) de tot el batch.
  *
  * @details Recorre les capes de la sortida cap a l'entrada; cada capa
  * necessita el dactv que deixa la següent, per tant aquest bucle és
- * seqüencial i la feina de cada capa es fa a la GPU (back_prop_layer).
- * Els gradients (dw, dbias) s'acumulen per a tot el batch.
+ * seqüencial i la feina de cada capa es fa a la GPU.
  */
-void back_prop(int p) {
+void back_prop_batch(int B) {
     for (int i = num_layers - 1; i > 0; i--)
-        back_prop_layer(i, p);
+        back_prop_layer_batch(i, B);
 }
 
 /**
@@ -247,9 +299,10 @@ void back_prop(int p) {
  * @details Tots els elements són independents: un fil per pes (collapse(2))
  * i un fil per biaix. Es manté el comportament original: el biaix de la capa
  * i s'actualitza amb el dbias de la capa i, per i < num_layers - 1 (el de la
- * capa de sortida no s'actualitza mai).
+ * capa de sortida no s'actualitza mai i el de la capa d'entrada, amb
+ * dbias = 0).
  *
- * @see back_prop
+ * @see back_prop_batch
  */
 void update_weights(void) {
     float a = alpha;
