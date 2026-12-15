@@ -10,13 +10,23 @@
 # Variables (opcionals, les passa run_gpus.sh):
 #   REPS     repeticions per GPU (per defecte 1)
 #   RUN_SEQ  1 = executa també la seqüencial al mateix node (per a l'speedup)
+#   PROFILE  1 = després de les repeticions, una execució més amb nsys per GPU
+#   LOGDIR   on es desen els informes de nsys (LOGDIR/nsys/)
 
 REPS=${REPS:-1}
 RUN_SEQ=${RUN_SEQ:-1}
+PROFILE=${PROFILE:-0}
+LOGDIR=${LOGDIR:-logs}
 
 module load nvhpc
 
 SRC="main.c common/common.c configuration/config.c layer/layer.c randomizer/randomizer.c initialize/initialize.c training/training.c"
+
+# Fitxers temporals propis de cada treball: els dos nodes treballen al mateix
+# directori compartit i, amb noms fixos, un treball podia sobreescriure o
+# esborrar els fitxers de l'altre.
+TMP="build_${SLURM_JOB_ID:-$$}"
+mkdir -p "$TMP"
 
 # Mateix ordre de GPU a CUDA i a nvidia-smi (si no, els índexs poden no coincidir)
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -35,16 +45,44 @@ for g in $GPUS; do
     # Només aquesta GPU visible: nvc genera codi per a la GPU que detecta,
     # així que es compila per a cadascuna.
     export CUDA_VISIBLE_DEVICES=$g
-    nvc -O3 -acc=gpu -Minfo=accel $SRC -o exec_acc_$g -lm 2> minfo_gpu$g.txt \
-        || { echo "Error de compilació:"; cat minfo_gpu$g.txt; continue; }
-    grep -i "implicit copy" minfo_gpu$g.txt && echo "ATENCIÓ: còpies implícites"
-    rm -f minfo_gpu$g.txt
+    EXE="$TMP/exec_acc_$g"
+    MINFO="$TMP/minfo_gpu$g.txt"
+    TP=""
+    if ! nvc -O3 -acc=gpu -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1; then
+        # "Unsupported processor": nvc no reconeix la CPU del node.
+        # Es torna a provar generant codi x86-64 genèric per a la CPU.
+        if grep -q "Unsupported processor" "$MINFO"; then
+            TP="-tp=px"
+            nvc -O3 -acc=gpu $TP -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1
+        fi
+    fi
+    if [ ! -x "$EXE" ]; then
+        echo "Error de compilació:"; cat "$MINFO"; continue
+    fi
+    [ -n "$TP" ] && echo "Compilat amb $TP (CPU no reconeguda per nvc)"
+    grep -i "implicit copy" "$MINFO" && echo "ATENCIÓ: còpies implícites"
 
     for r in $(seq 1 "$REPS"); do
         echo "--- Repetició $r ($NAME)"
-        ./exec_acc_$g configuration/configfile.txt
+        "$EXE" configuration/configfile.txt
     done
-    rm -f ./exec_acc_$g
+
+    # Profiling en una execució a part: nsys afegeix sobrecost i no ha
+    # d'afectar els temps de les repeticions.
+    if [ "$PROFILE" = "1" ]; then
+        if command -v nsys > /dev/null; then
+            REP="$LOGDIR/nsys/$(hostname -s)-gpu$g-$(echo "$NAME" | tr -cd '[:alnum:]')"
+            echo "--- Profiling nsys ($NAME) -> $REP.nsys-rep"
+            # --stats=true imprimeix al log les taules de kernels (cuda_gpu_kern_sum),
+            # transferències (cuda_gpu_mem_time_sum, cuda_gpu_mem_size_sum),
+            # crides CUDA (cuda_api_sum) i regions OpenACC (openacc_sum).
+            nsys profile -t cuda,openacc --stats=true --force-overwrite true \
+                -o "$REP" "$EXE" configuration/configfile.txt
+            rm -f "$REP.sqlite"
+        else
+            echo "nsys no disponible en aquest node"
+        fi
+    fi
 done
 
 if [ "$RUN_SEQ" = "1" ]; then
@@ -53,10 +91,11 @@ if [ "$RUN_SEQ" = "1" ]; then
     echo "Seqüencial (CPU de $(hostname))"
     echo "=================================================="
     module load gcc 2>/dev/null || module add gcc/13.2.1
-    gcc -Ofast $SRC -o exec_seq -lm
+    gcc -Ofast $SRC -o "$TMP/exec_seq" -lm
     for r in $(seq 1 "$REPS"); do
         echo "--- Repetició $r (seqüencial)"
-        ./exec_seq configuration/configfile.txt
+        "$TMP/exec_seq" configuration/configfile.txt
     done
-    rm -f ./exec_seq
 fi
+
+rm -rf "$TMP"
