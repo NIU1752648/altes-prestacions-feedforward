@@ -45,6 +45,8 @@ extern int batch_size;
 extern int num_test_patterns;
 extern int fwd_rows;
 extern int bwd_rows;
+extern float *W_all, *dW_all, *B_all, *dB_all;
+extern size_t n_W, n_B, n_B_upd;
 
 int init();
 int dinit();

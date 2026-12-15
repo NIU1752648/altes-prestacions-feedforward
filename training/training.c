@@ -48,6 +48,25 @@
 #define FWD_VL 128
 #endif
 
+/*
+ * Fusió de kernels (branca OpenACC-V2.F; es tria en compilar amb -D):
+ *   -DFUSE_BP    backward: un sol kernel per capa en lloc de quatre
+ *   -DFUSE_UPD   update_weights: un sol kernel per a tota la xarxa
+ *   -DFUSE_LOSS  loss dins del kernel del backward de la capa de sortida
+ *                (requereix FUSE_BP)
+ *
+ * Restricció que condiciona tot el disseny: dins d'una regió parallel,
+ * OpenACC no sincronitza els gangs entre dos "loop". Un gang pot començar
+ * el segon bucle mentre un altre encara és al primer. Per tant, només es
+ * poden fusionar bucles que no llegeixin res que un altre bucle de la
+ * mateixa regió escrigui. Això descarta fusionar el forward (cada capa llegeix
+ * l'anterior) i obliga a no guardar dz al backward (vegeu
+ * back_prop_layer_batch).
+ */
+#if defined(FUSE_LOSS) && !defined(FUSE_BP)
+#error "FUSE_LOSS requereix FUSE_BP"
+#endif
+
 // Datasets en arrays contigus (vegeu flatten_patterns a main.c).
 // X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
 char* X = NULL;
@@ -55,6 +74,9 @@ float* Y = NULL;
 // Sortides desitjades del batch actual, [B x num_out] (les omple
 // feed_input_batch). Els kernels del batch només indexen Yb, mai Y.
 float* Yb = NULL;
+// FUSE_LOSS: loss de cada patró de l'epoch, en l'ordre de ranpat
+// (num_training_patterns elements); se sumen al final de l'epoch.
+float* Lp = NULL;
 
 /**
  * @brief Carrega el batch a la capa d'entrada (i les seves sortides
@@ -245,7 +267,121 @@ void compute_loss_batch(int B, float* loss) {
  * seqüencial (b creixent, j creixent), de manera que els gradients
  * coincideixen amb els de la versió 1.
  */
-static void back_prop_layer_batch(int i, int B) {
+#if defined(FUSE_BP)
+/*
+ * Versió fusionada (-DFUSE_BP): una sola regió parallel per capa amb tres
+ * bucles independents, és a dir, un llançament en lloc de quatre.
+ *
+ * Els bucles de dbias, dw i dactv_prev llegeixen dz, i a la versió no
+ * fusionada dz el calcula un kernel anterior. Dins d'una mateixa regió no
+ * hi ha barrera entre gangs, així que un kernel que escrivís dz i els tres
+ * bucles que el llegeixen tindria una condició de carrera. En lloc de
+ * guardar dz, cada bucle el recalcula on el necessita (DZ): és una
+ * operació elemental (una comparació a les capes ocultes, tres operacions
+ * a la sortida), feta amb les mateixes dades i la mateixa expressió, i els
+ * tres bucles queden independents entre ells:
+ *   - llegeixen z, actv, dactv (capa i), yb, w i actv_prev, que no escriu
+ *     cap bucle de la regió;
+ *   - escriuen dbias, dw i dactv_prev (capa i-1), cadascun un array
+ *     diferent i cada element un sol fil.
+ * Amb FUSE_LOSS, la capa de sortida hi afegeix un quart bucle, també
+ * independent, que guarda la loss de cada patró a Lp.
+ */
+#define DZ(b, j) (sortida                                                   \
+    ? (actv[(b) * n + (j)] - yb[(b) * n + (j)]) * actv[(b) * n + (j)]      \
+          * (1 - actv[(b) * n + (j)])                                      \
+    : ((z[(b) * n + (j)] >= 0) ? dactv[(b) * n + (j)] : 0))
+
+static void back_prop_layer_batch(int i, int B, int start) {
+    int n = num_neurons[i], n_prev = num_neurons[i - 1];
+    int n_out = num_neurons[num_layers - 1];
+    int np = num_training_patterns;
+    int sortida = (i == num_layers - 1);
+    int enrere = (i > 1);  // dactv_prev no cal per a la capa d'entrada
+    float* z = lay[i].z;
+    float* actv = lay[i].actv;
+    float* dactv = lay[i].dactv;
+    float* dbias = lay[i].dbias;
+    float* w = lay[i - 1].out_weights;
+    float* dw = lay[i - 1].dw;
+    float* actv_prev = lay[i - 1].actv;
+    float* dactv_prev = lay[i - 1].dactv;
+    float* yb = Yb;
+#if defined(FUSE_LOSS)
+    float* lp = Lp;
+    int amb_loss = sortida;
+#define LOSS_PRESENT present(lp[0:np])
+#else
+#define LOSS_PRESENT
+#endif
+
+    #pragma acc parallel ACC_ASYNC \
+        present(z[0:B*n], actv[0:B*n], dactv[0:B*n], dbias[0:n], \
+                w[0:n*n_prev], dw[0:n*n_prev], actv_prev[0:B*n_prev], \
+                dactv_prev[0:B*n_prev], yb[0:B*n_out]) LOSS_PRESENT
+    {
+        // Gradient del biaix: dbias[j] = sum_b dz[b][j]
+        #pragma acc loop gang vector
+        for (int j = 0; j < n; j++) {
+            float s = 0;
+            #pragma acc loop seq
+            for (int b = 0; b < B; b++)
+                s += DZ(b, j);
+            dbias[j] = s;
+        }
+
+        // Gradient dels pesos: dw[j][k] = sum_b dz[b][j] * actv_prev[b][k]
+        #pragma acc loop gang vector collapse(2)
+        for (int j = 0; j < n; j++)
+            for (int k = 0; k < n_prev; k++) {
+                float s = 0;
+                #pragma acc loop seq
+                for (int b = 0; b < B; b++)
+                    s += DZ(b, j) * actv_prev[b * n_prev + k];
+                dw[j * n_prev + k] = s;
+            }
+
+        // Error cap enrere: dactv_prev[b][k] = sum_j w[j][k] * dz[b][j]
+        if (enrere) {
+            #pragma acc loop gang vector collapse(2)
+            for (int b = 0; b < B; b++)
+                for (int k = 0; k < n_prev; k++) {
+                    float s = 0;
+                    #pragma acc loop seq
+                    for (int j = 0; j < n; j++)
+                        s += w[j * n_prev + k] * DZ(b, j);
+                    dactv_prev[b * n_prev + k] = s;
+                }
+        }
+
+#if defined(FUSE_LOSS)
+        // Loss de cada patró (com compute_loss_batch, sense la suma): cada
+        // fil escriu la del seu patró a Lp; loss_epoch_sum les suma.
+        if (amb_loss) {
+            #pragma acc loop gang vector
+            for (int b = 0; b < B; b++) {
+                double tmpcost = 0, p;
+                for (int j = 0; j < n; j++) {
+                    float a = actv[b * n + j];
+                    float y = yb[b * n + j];
+                    p = a;
+                    if (a < EPSILON) p = EPSILON;
+                    else if (a > 1 - EPSILON) p = 1 - EPSILON;
+                    tmpcost += y * log(p) + (1 - y) * log(1.0 - p);
+                }
+                lp[start + b] = (float)(-tmpcost / n);
+            }
+        }
+#endif
+    }
+}
+#undef DZ
+#undef LOSS_PRESENT
+
+#else  // !FUSE_BP
+
+static void back_prop_layer_batch(int i, int B, int start) {
+    (void)start;
     int n = num_neurons[i], n_prev = num_neurons[i - 1];
     int sortida = (i == num_layers - 1);
     float* dz = lay[i].dz;
@@ -323,6 +459,7 @@ static void back_prop_layer_batch(int i, int B) {
             }
     }
 }
+#endif  // FUSE_BP
 
 /**
  * @brief Calcula els gradients (dw, dbias) de tot el batch.
@@ -331,10 +468,33 @@ static void back_prop_layer_batch(int i, int B) {
  * necessita el dactv que deixa la següent, per tant aquest bucle és
  * seqüencial i la feina de cada capa es fa a la GPU.
  */
-void back_prop_batch(int B) {
+void back_prop_batch(int B, int start) {
     for (int i = num_layers - 1; i > 0; i--)
-        back_prop_layer_batch(i, B);
+        back_prop_layer_batch(i, B, start);
 }
+
+#if defined(FUSE_LOSS)
+/**
+ * @brief Suma a *loss les losses dels count primers patrons de l'epoch
+ * (Lp), un cop per epoch.
+ *
+ * @details Un sol fil, en l'ordre en què s'han entrenat els patrons: és el
+ * mateix ordre de suma que la versió seqüencial (patró a patró, en float).
+ * 1.900 sumes en un sol kernel per epoch, en lloc d'un kernel de loss per
+ * batch.
+ */
+void loss_epoch_sum(int count, float* loss) {
+    int np = num_training_patterns;
+    float* lp = Lp;
+    #pragma acc serial ACC_ASYNC present(lp[0:np], loss[0:1])
+    {
+        float s = loss[0];
+        for (int p = 0; p < count; p++)
+            s += lp[p];
+        loss[0] = s;
+    }
+}
+#endif
 
 /**
  * @brief Actualitza els vectors de pesos (out_weights) i de biax (bias) de cada
@@ -351,6 +511,26 @@ void back_prop_batch(int B) {
  */
 void update_weights(void) {
     float a = alpha;
+#if defined(FUSE_UPD)
+    // Versió fusionada (-DFUSE_UPD): els paràmetres de totes les capes són
+    // blocs contigus (W_all, B_all...), així que n'hi ha prou amb dos bucles
+    // independents en una sola regió (un llançament en lloc de vuit). Els
+    // n_B_upd primers biaixos són els de les capes 0..num_layers-2: el de la
+    // capa de sortida continua sense actualitzar-se.
+    float *W = W_all, *dW = dW_all, *Bv = B_all, *dBv = dB_all;
+    int nw = (int)n_W, nbu = (int)n_B_upd;
+
+    #pragma acc parallel ACC_ASYNC present(W[0:nw], dW[0:nw], Bv[0:nbu], dBv[0:nbu])
+    {
+        #pragma acc loop gang vector
+        for (int t = 0; t < nw; t++)  // Update Weights
+            W[t] = W[t] - (a * dW[t]);
+
+        #pragma acc loop gang vector
+        for (int t = 0; t < nbu; t++)  // Update Bias
+            Bv[t] = Bv[t] - (a * dBv[t]);
+    }
+#else
     for (int i = 0; i < num_layers - 1; i++) {
         int n = num_neurons[i], m = num_neurons[i + 1];
         float* w = lay[i].out_weights;
@@ -367,4 +547,5 @@ void update_weights(void) {
         for (int j = 0; j < n; j++)  // Update Bias
             bias[j] = bias[j] - (a * dbias[j]);
     }
+#endif
 }

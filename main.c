@@ -65,19 +65,19 @@ char* flatten_patterns(char** set, int np, int n) {
  * punters locals.
  */
 void gpu_enter_network() {
+    // Paràmetres: quatre blocs contigus per a tota la xarxa (vegeu
+    // create_architecture). Els present(w[0:n*m]) dels kernels en troben
+    // els trossos de cada capa.
+    float *W = W_all, *dW = dW_all, *Bv = B_all, *dBv = dB_all;
+    memset(dBv, 0, n_B * sizeof(float));
+    #pragma acc enter data copyin(W[0:n_W], Bv[0:n_B], dBv[0:n_B]) create(dW[0:n_W])
+
     for (int i = 0; i < num_layers; i++) {
         int n = num_neurons[i];
-        int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
         int nf = fwd_rows * n, nb = bwd_rows * n;
-        float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
-        float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
-        memset(dbias, 0, n * sizeof(float));
-        #pragma acc enter data copyin(bias[0:n], dbias[0:n]) \
-                               create(actv[0:nf], z[0:nf], dactv[0:nb], dz[0:nb])
-        if (m > 0) {
-            float *w = lay[i].out_weights, *dw = lay[i].dw;
-            #pragma acc enter data copyin(w[0:n*m]) create(dw[0:n*m])
-        }
+        float *actv = lay[i].actv, *z = lay[i].z;
+        float *dactv = lay[i].dactv, *dz = lay[i].dz;
+        #pragma acc enter data create(actv[0:nf], z[0:nf], dactv[0:nb], dz[0:nb])
     }
 }
 
@@ -88,17 +88,14 @@ void gpu_enter_network() {
 void gpu_exit_network() {
     for (int i = 0; i < num_layers; i++) {
         int n = num_neurons[i];
-        int m = (i < num_layers - 1) ? num_neurons[i + 1] : 0;
         int nf = fwd_rows * n, nb = bwd_rows * n;
-        float *actv = lay[i].actv, *bias = lay[i].bias, *z = lay[i].z;
-        float *dactv = lay[i].dactv, *dbias = lay[i].dbias, *dz = lay[i].dz;
-        if (m > 0) {
-            float *w = lay[i].out_weights, *dw = lay[i].dw;
-            #pragma acc exit data copyout(w[0:n*m]) delete(dw[0:n*m])
-        }
-        #pragma acc exit data copyout(bias[0:n]) \
-                              delete(actv[0:nf], z[0:nf], dactv[0:nb], dbias[0:n], dz[0:nb])
+        float *actv = lay[i].actv, *z = lay[i].z;
+        float *dactv = lay[i].dactv, *dz = lay[i].dz;
+        #pragma acc exit data delete(actv[0:nf], z[0:nf], dactv[0:nb], dz[0:nb])
     }
+
+    float *W = W_all, *dW = dW_all, *Bv = B_all, *dBv = dB_all;
+    #pragma acc exit data copyout(W[0:n_W], Bv[0:n_B]) delete(dW[0:n_W], dBv[0:n_B])
 }
 
 //-----------PRINTRECOGNIZED------------
@@ -177,6 +174,12 @@ void train_neural_net() {
     float loss = 0;
     #pragma acc enter data create(loss)
 
+#if defined(FUSE_LOSS)
+    // Loss de cada patró de l'epoch (la calcula el backward de la sortida)
+    Lp = malloc((size_t)num_training_patterns * sizeof(float));
+    #pragma acc enter data create(Lp[0:num_training_patterns])
+#endif
+
     // Gradient Descent
     for (int it = 0; it < num_epochs; it++) {
         loss = 0;
@@ -196,13 +199,19 @@ void train_neural_net() {
 
         // Com a l'original, només es fan els batchs complets
         // (1934 / 50 = 38 batchs, 1900 patrons per epoch).
-        for (int nb = 0; nb < num_training_patterns/batch_size; nb++) {
+        int n_batches = num_training_patterns / batch_size;
+        for (int nb = 0; nb < n_batches; nb++) {
             feed_input_batch(ranpat, nb * batch_size, batch_size);
             forward_prop_batch(batch_size);
+#if !defined(FUSE_LOSS)
             compute_loss_batch(batch_size, &loss);
-            back_prop_batch(batch_size);
+#endif
+            back_prop_batch(batch_size, nb * batch_size);
             update_weights();
         }
+#if defined(FUSE_LOSS)
+        loss_epoch_sum(n_batches * batch_size, &loss);
+#endif
 
         // Única espera de l'epoch: la CPU no pot llegir la loss (ni tornar a
         // barrejar ranpat) fins que la cua ha acabat tots els batchs.
@@ -216,6 +225,11 @@ void train_neural_net() {
 
 #ifdef USE_ASYNC
     #pragma acc wait(1)
+#endif
+#if defined(FUSE_LOSS)
+    #pragma acc exit data delete(Lp[0:num_training_patterns])
+    free(Lp);
+    Lp = NULL;
 #endif
     #pragma acc exit data delete(loss, ranpat[0:num_training_patterns], \
                                  X[0:num_training_patterns*n_in], \

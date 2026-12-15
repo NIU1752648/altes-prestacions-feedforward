@@ -14,6 +14,8 @@
 #ifndef TRAINING_H
 #define TRAINING_H
 
+#include <stddef.h>
+
 #include "../layer/layer.h"
 
 #define EPSILON 1e-15
@@ -45,12 +47,18 @@ extern int num_training_patterns;
 extern char* X;
 extern float* Y;
 extern float* Yb;  // sortides desitjades del batch actual [B x num_out]
+extern float* Lp;  // FUSE_LOSS: loss de cada patró de l'epoch
+
+// Paràmetres de la xarxa en blocs contigus (initialize.c)
+extern float *W_all, *dW_all, *B_all, *dB_all;
+extern size_t n_W, n_B, n_B_upd;
 
 void feed_input_batch(const int* ranpat, int start, int B);
 void feed_input_rows(const char* set, int start, int B);
 void forward_prop_batch(int B);
 void compute_loss_batch(int B, float* loss);
-void back_prop_batch(int B);
+void back_prop_batch(int B, int start);
+void loss_epoch_sum(int count, float* loss);  // només amb -DFUSE_LOSS
 void update_weights(void);
 
 #endif

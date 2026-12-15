@@ -2,7 +2,8 @@
 # Experiments sobre la V2: envia una variant per treball (vegeu les macros
 # FWD_*, DW_SWAP i USE_ASYNC a training/). Cada variant fa REPS repeticions
 # a la 5070 i a la 3080 i una execució amb nsys.
-# Logs: logs/V2-gangvec-<variant>/ (passos 1-4), logs/V2-async*/ (pas 5)
+# Logs: logs/V2-gangvec-<variant>/ (passos 1-4), logs/V2-async*/ (pas 5),
+#       logs/V3-fusion-<pas>/ (pas 6)
 #
 # Ús:  ./run_sweep.sh <pas> [vector_length]
 #   pas 1   base, vl64, vl128, vl256        (vector_length del forward)
@@ -10,13 +11,15 @@
 #   pas 3   tile8x32, tile16x16             (tile del forward)
 #   pas 4   dwswap                          (ordre del collapse de dw)
 #   pas 5   async (cua async(1)) i la seva base, totes dues amb vl64
+#   pas 6   fusió (branca OpenACC-V2.F), acumulativa sobre vl64 + async:
+#           base, a (backward), b (+ update), d (+ loss)
 #
 # Exemples:  ./run_sweep.sh 1
 #            ./run_sweep.sh 2 128
 #
 # Resum:     ./summarize.sh logs/V2-gangvec-*
 
-PAS=${1:?Indiqueu el pas (1-5)}
+PAS=${1:?Indiqueu el pas (1-6)}
 VL=${2:-}
 REPS=${REPS:-5}
 BASE="-Ofast -gpu=fastmath"
@@ -44,5 +47,12 @@ case "$PAS" in
     # per comparar en les mateixes condicions.
     5) run V2-async-base "-DFWD_VL=64"
        run V2-async      "-DFWD_VL=64 -DUSE_ASYNC" ;;
+    # Cada pas afegeix una fusió a l'anterior; la base (vl64 + async) es
+    # torna a executar a la mateixa sessió.
+    6) F="-DFWD_VL=64 -DUSE_ASYNC"
+       run V3-fusion-base   "$F"
+       run V3-fusion-a-bp   "$F -DFUSE_BP"
+       run V3-fusion-b-upd  "$F -DFUSE_BP -DFUSE_UPD"
+       run V3-fusion-d-loss "$F -DFUSE_BP -DFUSE_UPD -DFUSE_LOSS" ;;
     *) echo "Pas desconegut: $PAS"; exit 1 ;;
 esac

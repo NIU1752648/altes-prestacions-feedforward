@@ -27,6 +27,15 @@
 int fwd_rows = 0;
 int bwd_rows = 0;
 
+// Paràmetres de tota la xarxa en blocs contigus. Els de cada capa en són
+// trossos consecutius (lay[i].out_weights, lay[i].bias...):
+//  W_all, dW_all: pesos i gradients de totes les connexions (n_W elements)
+//  B_all, dB_all: biaixos i gradients de totes les capes (n_B elements),
+//                 capa 0 primer; els n_B_upd primers són els de les capes
+//                 0..num_layers-2, els que actualitza update_weights.
+float *W_all = NULL, *dW_all = NULL, *B_all = NULL, *dB_all = NULL;
+size_t n_W = 0, n_B = 0, n_B_upd = 0;
+
 //-----------INIT------------
 int init() {
     if (create_architecture() != SUCCESS_CREATE_ARCHITECTURE) {
@@ -42,6 +51,10 @@ int dinit() {
     for (int i = 0; i < num_layers; i++)
         free_layer(lay[i]);
     free(lay);
+    free(W_all);
+    free(dW_all);
+    free(B_all);
+    free(dB_all);
     for (int i = 0; i < num_training_patterns; i++)
         free(desired_outputs[i]);
     free(desired_outputs);
@@ -57,10 +70,27 @@ int create_architecture() {
     bwd_rows = batch_size;
     fwd_rows = (num_test_patterns > batch_size) ? num_test_patterns : batch_size;
 
-    for (int i = 0; i < num_layers; i++)
-        lay[i] = create_layer(num_neurons[i],
-                              (i < (num_layers - 1)) ? num_neurons[i + 1] : 0,
-                              fwd_rows, bwd_rows);
+    n_W = n_B = n_B_upd = 0;
+    for (int i = 0; i < num_layers; i++) {
+        n_B += num_neurons[i];
+        if (i < num_layers - 1) {
+            n_W += (size_t)num_neurons[i] * num_neurons[i + 1];
+            n_B_upd += num_neurons[i];
+        }
+    }
+    W_all = malloc(n_W * sizeof(float));
+    dW_all = malloc(n_W * sizeof(float));
+    B_all = malloc(n_B * sizeof(float));
+    dB_all = malloc(n_B * sizeof(float));
+
+    size_t ow = 0, ob = 0;
+    for (int i = 0; i < num_layers; i++) {
+        int m = (i < (num_layers - 1)) ? num_neurons[i + 1] : 0;
+        lay[i] = create_layer(num_neurons[i], m, fwd_rows, bwd_rows,
+                              W_all + ow, dW_all + ow, B_all + ob, dB_all + ob);
+        ow += (size_t)num_neurons[i] * m;
+        ob += num_neurons[i];
+    }
 
     // Initialize the weights
     if (initialize_weights() != SUCCESS_INIT_WEIGHTS) {

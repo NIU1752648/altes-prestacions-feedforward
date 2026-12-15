@@ -30,7 +30,8 @@ typedef struct layer_t {
 extern int debug;
 
 layer create_layer(int num_neurons, int number_of_neurons_next_layer,
-                   int rows_fwd, int rows_bwd);
+                   int rows_fwd, int rows_bwd,
+                   float* w, float* dw, float* bias, float* dbias);
 void free_layer(layer lay);
 
 #endif
