@@ -20,3 +20,4 @@ nvidia-smi --query-gpu=name --format=csv,noheader
 ## nsys profile --stats=true -o perfil_acc ./exec_acc configuration/configfile.txt
 ## Llistat de kernels i transferències en temps d'execució:
 ## NVCOMPILER_ACC_NOTIFY=3 ./exec_acc configuration/configfile.txt
+rm ./exec_acc
