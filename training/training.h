@@ -18,6 +18,20 @@
 
 #define EPSILON 1e-15
 
+/*
+ * Execució asíncrona (compileu amb -DUSE_ASYNC): tots els kernels i les
+ * còpies van a la cua 1. Els kernels d'una mateixa cua s'executen en ordre,
+ * de manera que es respecten les dependències entre capes, però la CPU no
+ * espera cada kernel: encua el batch sencer i només espera (wait(1)) on ha
+ * de llegir dades de la GPU o abans d'alliberar-les.
+ * Sense -DUSE_ASYNC, ACC_ASYNC és buit i el codi és la versió síncrona.
+ */
+#ifdef USE_ASYNC
+#define ACC_ASYNC async(1)
+#else
+#define ACC_ASYNC
+#endif
+
 extern int num_layers;
 extern layer* lay;
 extern int* num_neurons;

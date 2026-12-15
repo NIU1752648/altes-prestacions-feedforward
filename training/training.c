@@ -77,7 +77,7 @@ void feed_input_batch(const int* ranpat, int start, int B) {
     const float* y = Y;
     float* yb = Yb;
 
-    #pragma acc parallel present(actv[0:B*n_in], x[0:np*n_in], y[0:np*n_out], \
+    #pragma acc parallel ACC_ASYNC present(actv[0:B*n_in], x[0:np*n_in], y[0:np*n_out], \
                                  yb[0:B*n_out], ranpat[0:np])
     {
         #pragma acc loop gang vector collapse(2)
@@ -101,7 +101,7 @@ void feed_input_rows(const char* set, int start, int B) {
     float* actv = lay[0].actv;
     const char* img = set + (size_t)start * n_in;
 
-    #pragma acc parallel loop gang vector collapse(2) \
+    #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
         present(actv[0:B*n_in], img[0:B*n_in])
     for (int b = 0; b < B; b++)
         for (int j = 0; j < n_in; j++)
@@ -134,14 +134,14 @@ void forward_prop_batch(int B) {
 #define FWD_PRESENT present(w[0:n*n_prev], actv_prev[0:B*n_prev], bias[0:n], \
                             z[0:B*n], actv[0:B*n])
 #if defined(FWD_TILE)
-        #pragma acc parallel loop tile(FWD_TILE) FWD_PRESENT
+        #pragma acc parallel loop ACC_ASYNC tile(FWD_TILE) FWD_PRESENT
 #elif defined(FWD_GANGS)
-        #pragma acc parallel loop gang collapse(2) num_gangs(FWD_GANGS) \
+        #pragma acc parallel loop ACC_ASYNC gang collapse(2) num_gangs(FWD_GANGS) \
             vector_length(FWD_VL) FWD_PRESENT
 #elif defined(FWD_VL)
-        #pragma acc parallel loop gang collapse(2) vector_length(FWD_VL) FWD_PRESENT
+        #pragma acc parallel loop ACC_ASYNC gang collapse(2) vector_length(FWD_VL) FWD_PRESENT
 #else
-        #pragma acc parallel loop gang collapse(2) FWD_PRESENT
+        #pragma acc parallel loop ACC_ASYNC gang collapse(2) FWD_PRESENT
 #endif
         for (int b = 0; b < B; b++)
             for (int j = 0; j < n; j++) {
@@ -162,6 +162,10 @@ void forward_prop_batch(int B) {
 
         if (debug == 1) {
             // Només en depuració: baixa el primer patró per imprimir-lo
+            // (abans cal que la cua hagi acabat el kernel d'aquesta capa)
+#ifdef USE_ASYNC
+            #pragma acc wait(1)
+#endif
             #pragma acc update host(actv[0:n], z[0:n])
             printf("Valors activació capa %d (patró 0 del batch)\n", i);
             for (int j = 0; j < n; j++)
@@ -200,7 +204,7 @@ void compute_loss_batch(int B, float* loss) {
     float* actv = lay[num_layers - 1].actv;
     float* yb = Yb;
 
-    #pragma acc parallel num_gangs(1) vector_length(128) \
+    #pragma acc parallel ACC_ASYNC num_gangs(1) vector_length(128) \
         present(actv[0:B*n], yb[0:B*n], loss[0:1])
     {
         float batch_loss = 0;
@@ -257,7 +261,7 @@ static void back_prop_layer_batch(int i, int B) {
 
     // 1. dz
     if (sortida) {
-        #pragma acc parallel loop gang vector collapse(2) \
+        #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
             present(dz[0:B*n], actv[0:B*n], yb[0:B*n])
         for (int b = 0; b < B; b++)
             for (int j = 0; j < n; j++) {
@@ -265,7 +269,7 @@ static void back_prop_layer_batch(int i, int B) {
                 dz[b * n + j] = (a - yb[b * n + j]) * a * (1 - a);
             }
     } else {
-        #pragma acc parallel loop gang vector collapse(2) \
+        #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
             present(dz[0:B*n], z[0:B*n], dactv[0:B*n])
         for (int b = 0; b < B; b++)
             for (int j = 0; j < n; j++)
@@ -273,7 +277,7 @@ static void back_prop_layer_batch(int i, int B) {
     }
 
     // 2. Gradient del biaix
-    #pragma acc parallel loop gang vector present(dbias[0:n], dz[0:B*n])
+    #pragma acc parallel loop ACC_ASYNC gang vector present(dbias[0:n], dz[0:B*n])
     for (int j = 0; j < n; j++) {
         float s = 0;
         #pragma acc loop seq
@@ -286,14 +290,14 @@ static void back_prop_layer_batch(int i, int B) {
 #if defined(DW_SWAP)
     // Variant: fils consecutius recorren j (lectures de dz consecutives,
     // escriptures de dw separades n_prev posicions)
-    #pragma acc parallel loop gang vector collapse(2) \
+    #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
         present(dw[0:n*n_prev], dz[0:B*n], actv_prev[0:B*n_prev])
     for (int k = 0; k < n_prev; k++)
         for (int j = 0; j < n; j++) {
 #else
     // Fils consecutius recorren k (lectures d'actv_prev i escriptures de dw
     // consecutives)
-    #pragma acc parallel loop gang vector collapse(2) \
+    #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
         present(dw[0:n*n_prev], dz[0:B*n], actv_prev[0:B*n_prev])
     for (int j = 0; j < n; j++)
         for (int k = 0; k < n_prev; k++) {
@@ -307,7 +311,7 @@ static void back_prop_layer_batch(int i, int B) {
 
     // 4. Error cap enrere
     if (i > 1) {
-        #pragma acc parallel loop gang vector collapse(2) \
+        #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
             present(dactv_prev[0:B*n_prev], w[0:n*n_prev], dz[0:B*n])
         for (int b = 0; b < B; b++)
             for (int k = 0; k < n_prev; k++) {
@@ -354,12 +358,12 @@ void update_weights(void) {
         float* bias = lay[i].bias;
         float* dbias = lay[i].dbias;
 
-        #pragma acc parallel loop collapse(2) present(w[0:n*m], dw[0:n*m])
+        #pragma acc parallel loop ACC_ASYNC collapse(2) present(w[0:n*m], dw[0:n*m])
         for (int j = 0; j < m; j++)
             for (int k = 0; k < n; k++)  // Update Weights
                 w[j * n + k] = w[j * n + k] - (a * dw[j * n + k]);
 
-        #pragma acc parallel loop present(bias[0:n], dbias[0:n])
+        #pragma acc parallel loop ACC_ASYNC present(bias[0:n], dbias[0:n])
         for (int j = 0; j < n; j++)  // Update Bias
             bias[j] = bias[j] - (a * dbias[j]);
     }

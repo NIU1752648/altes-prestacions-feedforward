@@ -44,5 +44,14 @@ for dir in "$@"; do
             }
             END { for (g in sum) printf "  nsys %-24s %-28s %9.1f ms %8d crides\n", g, "TOTAL", sum[g] / 1e6, ncalls[g] }
         '
+
+        # API CUDA (taula cuda_api_sum): llançaments i sincronitzacions
+        tr -d '\000' < "$f" | awk '
+            /^--- Profiling nsys/ { gpu = $0; sub(/.*\(/, "", gpu); sub(/\).*/, "", gpu) }
+            gpu != "" && ($NF == "cuLaunchKernel" || $NF == "cuStreamSynchronize") {
+                tot = $2; gsub(/[.,]/, "", tot); calls = $3; gsub(/[.,]/, "", calls)
+                printf "  api  %-24s %-28s %9.1f ms %8d crides\n", gpu, $NF, tot / 1e6, calls
+            }
+        '
     done
 done

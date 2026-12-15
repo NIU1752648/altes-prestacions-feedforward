@@ -1,27 +1,31 @@
 #!/bin/bash
-# Experiment gang/vector sobre la V2: envia una variant per treball (vegeu
-# les macros FWD_* i DW_SWAP a training/training.c). Cada variant fa REPS
-# repeticions a la 5070 i a la 3080 i una execució amb nsys.
-# Logs: logs/V2-gangvec-<variant>/
+# Experiments sobre la V2: envia una variant per treball (vegeu les macros
+# FWD_*, DW_SWAP i USE_ASYNC a training/). Cada variant fa REPS repeticions
+# a la 5070 i a la 3080 i una execució amb nsys.
+# Logs: logs/V2-gangvec-<variant>/ (passos 1-4), logs/V2-async*/ (pas 5)
 #
 # Ús:  ./run_sweep.sh <pas> [vector_length]
 #   pas 1   base, vl64, vl128, vl256        (vector_length del forward)
 #   pas 2   g1024, g4096 amb el millor vl   (num_gangs del forward; cal vl)
 #   pas 3   tile8x32, tile16x16             (tile del forward)
 #   pas 4   dwswap                          (ordre del collapse de dw)
+#   pas 5   async (cua async(1)) i la seva base, totes dues amb vl64
 #
 # Exemples:  ./run_sweep.sh 1
 #            ./run_sweep.sh 2 128
 #
 # Resum:     ./summarize.sh logs/V2-gangvec-*
 
-PAS=${1:?Indiqueu el pas (1-4)}
+PAS=${1:?Indiqueu el pas (1-5)}
 VL=${2:-}
 REPS=${REPS:-5}
 BASE="-Ofast -gpu=fastmath"
 
+run() {      # run <carpeta de logs> <opcions -D>
+    bash run_gpus.sh "$1" "$REPS" 0 1 "$BASE $2"
+}
 variant() {  # variant <nom> <opcions -D>
-    bash run_gpus.sh "V2-gangvec-$1" "$REPS" 0 1 "$BASE $2"
+    run "V2-gangvec-$1" "$2"
 }
 
 case "$PAS" in
@@ -35,5 +39,10 @@ case "$PAS" in
     3) variant tile8x32  "-DFWD_TILE=8,32"
        variant tile16x16 "-DFWD_TILE=16,16" ;;
     4) variant dwswap "-DDW_SWAP" ;;
+    # Una sola variable: les dues porten vector_length(64) al forward (el
+    # guanyador del pas 1); la base es torna a executar a la mateixa sessió
+    # per comparar en les mateixes condicions.
+    5) run V2-async-base "-DFWD_VL=64"
+       run V2-async      "-DFWD_VL=64 -DUSE_ASYNC" ;;
     *) echo "Pas desconegut: $PAS"; exit 1 ;;
 esac

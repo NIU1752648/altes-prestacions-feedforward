@@ -180,7 +180,7 @@ void train_neural_net() {
     // Gradient Descent
     for (int it = 0; it < num_epochs; it++) {
         loss = 0;
-        #pragma acc update device(loss)
+        #pragma acc update device(loss) ACC_ASYNC
 
         // Train patterns randomly. La barreja és seqüencial i es fa a la CPU
         // (mateix algorisme i llavor que la versió seqüencial).
@@ -191,7 +191,8 @@ void train_neural_net() {
             ranpat[p] = ranpat[np];
             ranpat[np] = op;
         }
-        #pragma acc update device(ranpat[0:num_training_patterns])
+        // A la mateixa cua que els kernels: arriba abans del primer gather
+        #pragma acc update device(ranpat[0:num_training_patterns]) ACC_ASYNC
 
         // Com a l'original, només es fan els batchs complets
         // (1934 / 50 = 38 batchs, 1900 patrons per epoch).
@@ -203,11 +204,19 @@ void train_neural_net() {
             update_weights();
         }
 
-        #pragma acc update host(loss)
+        // Única espera de l'epoch: la CPU no pot llegir la loss (ni tornar a
+        // barrejar ranpat) fins que la cua ha acabat tots els batchs.
+        #pragma acc update host(loss) ACC_ASYNC
+#ifdef USE_ASYNC
+        #pragma acc wait(1)
+#endif
         printf("Epoch %d Loss: %f\n", it, loss/num_training_patterns);
         if (debug == 1) getchar();
     }
 
+#ifdef USE_ASYNC
+    #pragma acc wait(1)
+#endif
     #pragma acc exit data delete(loss, ranpat[0:num_training_patterns], \
                                  X[0:num_training_patterns*n_in], \
                                  Y[0:num_training_patterns*num_out_layer], \
@@ -249,12 +258,18 @@ void test_nn() {
 
         feed_input_rows(Xt, start, B);
         forward_prop_batch(B);
-        #pragma acc update host(out[0:B*n_out])
+        #pragma acc update host(out[0:B*n_out]) ACC_ASYNC
+#ifdef USE_ASYNC
+        #pragma acc wait(1)  // les sortides han d'haver arribat abans de llegir-les
+#endif
         for (int b = 0; b < B; b++)
             printRecognized(start + b, out + b * n_out);
     }
 
     printf("\nTotal encerts = %d (/%d) \n", total, num_test_patterns);
+#ifdef USE_ASYNC
+    #pragma acc wait(1)
+#endif
     #pragma acc exit data delete(Xt[0:num_test_patterns*n_in])
     free(Xt);
 }
@@ -295,6 +310,10 @@ int main(int argc, char** argv) {
     // Stop measuring time and calculate the elapsed time
     double elapsed = elapsedT(begin);
 
+    // Res no s'allibera mentre hi hagi feina a la cua
+#ifdef USE_ASYNC
+    #pragma acc wait(1)
+#endif
     gpu_exit_network();
 
     if (dinit() != SUCCESS_DINIT)
