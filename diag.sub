@@ -1,0 +1,55 @@
+#!/bin/bash
+#SBATCH -N 1
+#SBATCH --partition=cuda-ext.q
+#SBATCH --gres=gpu:1
+#SBATCH -o logs/diag-%N-%j.out
+#
+# Diagnòstic de per què nvc falla ("Unsupported processor") en un node.
+# Ús (des de l'arrel del repo):
+#   sbatch -w aolin-gpu-4 diag.sub
+#   sbatch -w aolin-gpu-1 diag.sub      # node on sí que funciona, per comparar
+
+echo "===== Node: $(hostname)"
+
+echo; echo "===== CPU"
+lscpu | grep -E "Model name|Architecture|Flags" | cut -c1-400
+grep -o -w -E "avx|avx2|avx512f|fma|bmi2" /proc/cpuinfo | sort | uniq -c
+
+echo; echo "===== GPU i driver"
+nvidia-smi --query-gpu=index,name,compute_cap,driver_version --format=csv
+
+echo; echo "===== Mòduls nvhpc disponibles"
+module avail nvhpc 2>&1 | grep -i nvhpc
+
+# Programa mínim amb un kernel OpenACC
+TMP="diag_${SLURM_JOB_ID:-$$}"
+mkdir -p "$TMP"
+cat > "$TMP/t.c" <<'EOF'
+#include <stdio.h>
+int main(void) {
+    int n = 1000; float a[1000];
+    #pragma acc parallel loop copyout(a[0:n])
+    for (int i = 0; i < n; i++) a[i] = 2.0f * i;
+    printf("OK a[999] = %.0f\n", a[999]);
+    return 0;
+}
+EOF
+
+# Prova cada versió de nvhpc disponible amb diverses opcions de -tp
+for mod in $(module -t avail nvhpc 2>&1 | grep -i '^nvhpc'); do
+    echo; echo "===== Mòdul $mod"
+    module purge > /dev/null 2>&1
+    module load "$mod" > /dev/null 2>&1 || { echo "no es pot carregar"; continue; }
+    nvc --version 2>&1 | grep -i nvc | head -1
+    nvcc --version 2>/dev/null | grep -i release
+    for tp in "" "-tp=px" "-tp=x86-64" "-tp=sandybridge" "-tp=haswell"; do
+        printf -- "-- nvc -acc=gpu %-16s: " "$tp"
+        if nvc -acc=gpu $tp "$TMP/t.c" -o "$TMP/t" > "$TMP/log" 2>&1; then
+            "$TMP/t" 2>&1 | head -2
+        else
+            head -2 "$TMP/log" | tr '\n' ' '; echo
+        fi
+    done
+done
+
+rm -rf "$TMP"

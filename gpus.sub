@@ -12,6 +12,7 @@
 #   RUN_SEQ  1 = executa també la seqüencial al mateix node (per a l'speedup)
 #   PROFILE  1 = després de les repeticions, una execució més amb nsys per GPU
 #   LOGDIR   on es desen els informes de nsys (LOGDIR/nsys/)
+#   NVC_FLAGS  opcions d'optimització de nvc (per defecte -O3)
 
 REPS=${REPS:-1}
 RUN_SEQ=${RUN_SEQ:-1}
@@ -31,7 +32,10 @@ mkdir -p "$TMP"
 # Mateix ordre de GPU a CUDA i a nvidia-smi (si no, els índexs poden no coincidir)
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 
+NVC_FLAGS=${NVC_FLAGS:-"-O3"}
+
 echo "Node: $(hostname)"
+echo "Opcions de nvc: $NVC_FLAGS"
 echo "GPU assignades per Slurm: CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES"
 GPUS=${CUDA_VISIBLE_DEVICES//,/ }
 
@@ -48,12 +52,12 @@ for g in $GPUS; do
     EXE="$TMP/exec_acc_$g"
     MINFO="$TMP/minfo_gpu$g.txt"
     TP=""
-    if ! nvc -O3 -acc=gpu -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1; then
+    if ! nvc $NVC_FLAGS -acc=gpu -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1; then
         # "Unsupported processor": nvc no reconeix la CPU del node.
         # Es torna a provar generant codi x86-64 genèric per a la CPU.
         if grep -q "Unsupported processor" "$MINFO"; then
             TP="-tp=px"
-            nvc -O3 -acc=gpu $TP -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1
+            nvc $NVC_FLAGS -acc=gpu $TP -Minfo=accel $SRC -o "$EXE" -lm > "$MINFO" 2>&1
         fi
     fi
     if [ ! -x "$EXE" ]; then
