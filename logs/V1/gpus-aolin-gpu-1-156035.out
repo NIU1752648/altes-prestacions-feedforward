@@ -1,0 +1,77 @@
+Node: aolin-gpu-1.uab.cat
+GPU assignades per Slurm: CUDA_VISIBLE_DEVICES=0,1
+
+==================================================
+GPU 0: NVIDIA GeForce RTX 5070
+==================================================
+--- Repetició 1 (NVIDIA GeForce RTX 5070)
+
+Training...
+Epoch 0 Loss: 0.363917
+Epoch 1 Loss: 0.327861
+Epoch 2 Loss: 0.141603
+Epoch 3 Loss: 0.084565
+Epoch 4 Loss: 0.047398
+Epoch 5 Loss: 0.027536
+Epoch 6 Loss: 0.022803
+Epoch 7 Loss: 0.016357
+Epoch 8 Loss: 0.012404
+Epoch 9 Loss: 0.010621
+
+Testing...
+
+Total encerts = 929 (/946) 
+
+
+Goodbye! (3.243750 sec)
+
+
+==================================================
+GPU 1: NVIDIA GeForce RTX 3080
+==================================================
+--- Repetició 1 (NVIDIA GeForce RTX 3080)
+
+Training...
+Epoch 0 Loss: 0.363917
+Epoch 1 Loss: 0.327861
+Epoch 2 Loss: 0.141603
+Epoch 3 Loss: 0.084565
+Epoch 4 Loss: 0.047398
+Epoch 5 Loss: 0.027536
+Epoch 6 Loss: 0.022803
+Epoch 7 Loss: 0.016357
+Epoch 8 Loss: 0.012404
+Epoch 9 Loss: 0.010621
+
+Testing...
+
+Total encerts = 929 (/946) 
+
+
+Goodbye! (3.056608 sec)
+
+
+==================================================
+Seqüencial (CPU de aolin-gpu-1.uab.cat)
+==================================================
+--- Repetició 1 (seqüencial)
+
+Training...
+Epoch 0 Loss: 0.364009
+Epoch 1 Loss: 0.310860
+Epoch 2 Loss: 0.145234
+Epoch 3 Loss: 0.065804
+Epoch 4 Loss: 0.042746
+Epoch 5 Loss: 0.026650
+Epoch 6 Loss: 0.021785
+Epoch 7 Loss: 0.016642
+Epoch 8 Loss: 0.012851
+Epoch 9 Loss: 0.011057
+
+Testing...
+
+Total encerts = 928 (/946) 
+
+
+Goodbye! (4.904831 sec)
+

@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -N 1 # number of nodes
-#SBATCH --exclusive
+## #SBATCH --exclusive
 #SBATCH --partition=cuda-ext.q
 #SBATCH --gres=gpu:2   # les dues GPU del node; el node es tria amb -w (run_gpus.sh)
 #
