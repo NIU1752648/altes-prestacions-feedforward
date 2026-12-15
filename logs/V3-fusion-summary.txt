@@ -21,6 +21,29 @@
   api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    20.4 ms     6845 crides
   api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               61.4 ms       25 crides
   api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    18.7 ms     6845 crides
+===== V3-fusion-a-bp  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP)
+  NVIDIA GeForce RTX 5070      mediana 0.132 s  (n=5, min 0.132, max 0.132)  ENCERTS 930 930 930 930 930
+  NVIDIA GeForce RTX 3080      mediana 0.133 s  (n=5, min 0.133, max 1.047)  ENCERTS 930 930 930 930 930
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_338         42.7 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  forward_prop_batch_173            36.1 ms     1524 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_batch_109              10.6 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  compute_loss_batch_236             7.4 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_560                 2.6 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_565                 0.9 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 3080  forward_prop_batch_173            39.7 ms     1524 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_338         31.1 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_batch_109              17.3 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  compute_loss_batch_236             6.6 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_560                 4.9 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_565                 1.9 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 5070  TOTAL                            100.3 ms     6845 crides
+  nsys NVIDIA GeForce RTX 3080  TOTAL                            101.5 ms     6845 crides
+  api  NVIDIA GeForce RTX 5070  cuStreamSynchronize               48.6 ms       25 crides
+  api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    20.5 ms     6845 crides
+  api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               54.0 ms       25 crides
+  api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    19.1 ms     6845 crides
 ===== V3-fusion-base  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC)
   NVIDIA GeForce RTX 5070      mediana 0.118 s  (n=5, min 0.118, max 0.118)  ENCERTS 930 930 930 930 930
   NVIDIA GeForce RTX 3080      mediana 0.135 s  (n=5, min 0.134, max 0.149)  ENCERTS 930 930 930 930 930
@@ -52,6 +75,37 @@
   api  NVIDIA GeForce RTX 5070  cuStreamSynchronize                9.7 ms       25 crides
   api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               30.2 ms       25 crides
   api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    29.5 ms    11025 crides
+===== V3-fusion-base  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC)
+  NVIDIA GeForce RTX 5070      mediana 0.118 s  (n=5, min 0.118, max 0.119)  ENCERTS 930 930 930 930 930
+  NVIDIA GeForce RTX 3080      mediana 0.135 s  (n=5, min 0.135, max 0.148)  ENCERTS 930 930 930 930 930
+  nsys NVIDIA GeForce RTX 5070  forward_prop_batch_173            36.1 ms     1524 crides
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_454         18.4 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_batch_109              10.6 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  compute_loss_batch_236             7.4 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_468          5.6 ms     1140 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_560                 2.6 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_433          2.6 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_426          1.0 ms     1140 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_565                 0.9 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_418          0.3 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 3080  forward_prop_batch_173            39.7 ms     1524 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_454         18.2 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_batch_109              17.3 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_468          6.7 ms     1140 crides
+  nsys NVIDIA GeForce RTX 3080  compute_loss_batch_236             6.6 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_560                 5.1 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_433          3.2 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_565                 1.9 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_426          1.8 ms     1140 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_418          0.5 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 5070  TOTAL                             85.5 ms    11025 crides
+  nsys NVIDIA GeForce RTX 3080  TOTAL                            101.0 ms    11025 crides
+  api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    32.6 ms    11025 crides
+  api  NVIDIA GeForce RTX 5070  cuStreamSynchronize               10.0 ms       25 crides
+  api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    30.6 ms    11025 crides
+  api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               29.2 ms       25 crides
 ===== V3-fusion-b-upd  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP -DFUSE_UPD)
   NVIDIA GeForce RTX 5070      mediana 0.159 s  (n=5, min 0.159, max 0.160)  ENCERTS 930 930 930 930 930
   NVIDIA GeForce RTX 3080      mediana 0.170 s  (n=5, min 0.170, max 0.186)  ENCERTS 930 930 930 930 930
@@ -73,6 +127,27 @@
   api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    12.3 ms     4185 crides
   api  NVIDIA GeForce RTX 3080  cuStreamSynchronize              105.0 ms       25 crides
   api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    12.4 ms     4185 crides
+===== V3-fusion-b-upd  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP -DFUSE_UPD)
+  NVIDIA GeForce RTX 5070      mediana 0.130 s  (n=5, min 0.129, max 0.291)  ENCERTS 930 930 930 930 930
+  NVIDIA GeForce RTX 3080      mediana 0.129 s  (n=5, min 0.129, max 0.142)  ENCERTS 930 930 930 930 930
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_338         42.7 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  forward_prop_batch_173            36.1 ms     1524 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_batch_109              10.5 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  compute_loss_batch_236             7.4 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_542                 1.8 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 3080  forward_prop_batch_173            40.0 ms     1524 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_338         31.2 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_batch_109              17.4 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  compute_loss_batch_236             6.7 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_542                 3.1 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 5070  TOTAL                             98.5 ms     4185 crides
+  nsys NVIDIA GeForce RTX 3080  TOTAL                             98.5 ms     4185 crides
+  api  NVIDIA GeForce RTX 5070  cuStreamSynchronize               64.8 ms       25 crides
+  api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    12.6 ms     4185 crides
+  api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               67.8 ms       25 crides
+  api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    11.5 ms     4185 crides
 ===== V3-fusion-d-loss  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP -DFUSE_UPD -DFUSE_LOSS)
   NVIDIA GeForce RTX 5070      mediana 6.841 s  (n=5, min 6.828, max 6.849)  ENCERTS 930 930 930 930 930
   NVIDIA GeForce RTX 3080      mediana 5.565 s  (n=5, min 5.561, max 5.583)  ENCERTS 930 930 930 930 930
@@ -94,3 +169,24 @@
   api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    12.0 ms     3815 crides
   api  NVIDIA GeForce RTX 3080  cuStreamSynchronize             5500.6 ms       26 crides
   api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    11.2 ms     3815 crides
+===== V3-fusion-d-loss  (Opcions de nvc: -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -DFUSE_BP -DFUSE_UPD -DFUSE_LOSS)
+  NVIDIA GeForce RTX 5070      mediana 0.130 s  (n=5, min 0.130, max 0.131)  ENCERTS 930 930 930 930 930
+  NVIDIA GeForce RTX 3080      mediana 0.129 s  (n=5, min 0.129, max 0.141)  ENCERTS 930 930 930 930 930
+  nsys NVIDIA GeForce RTX 5070  back_prop_layer_batch_338         50.8 ms     1520 crides
+  nsys NVIDIA GeForce RTX 5070  forward_prop_batch_173            36.1 ms     1524 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_batch_109              10.5 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  update_weights_542                 1.8 ms      380 crides
+  nsys NVIDIA GeForce RTX 5070  loss_epoch_sum_506                 0.2 ms       10 crides
+  nsys NVIDIA GeForce RTX 5070  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 3080  forward_prop_batch_173            40.0 ms     1524 crides
+  nsys NVIDIA GeForce RTX 3080  back_prop_layer_batch_338         37.3 ms     1520 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_batch_109              17.4 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  update_weights_542                 3.1 ms      380 crides
+  nsys NVIDIA GeForce RTX 3080  loss_epoch_sum_506                 0.4 ms       10 crides
+  nsys NVIDIA GeForce RTX 3080  feed_input_rows_133                0.0 ms        1 crides
+  nsys NVIDIA GeForce RTX 5070  TOTAL                             99.5 ms     3815 crides
+  nsys NVIDIA GeForce RTX 3080  TOTAL                             98.2 ms     3815 crides
+  api  NVIDIA GeForce RTX 5070  cuStreamSynchronize               67.9 ms       26 crides
+  api  NVIDIA GeForce RTX 5070  cuLaunchKernel                    11.7 ms     3815 crides
+  api  NVIDIA GeForce RTX 3080  cuStreamSynchronize               69.6 ms       26 crides
+  api  NVIDIA GeForce RTX 3080  cuLaunchKernel                    10.6 ms     3815 crides

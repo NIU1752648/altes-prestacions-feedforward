@@ -29,81 +29,81 @@ randomizer/randomizer.c:
 initialize/initialize.c:
 training/training.c:
 feed_input_batch:
-    104, Generating present(ranpat[:np],x[:n_in*np],y[:np*n_out],yb[:B*n_out],actv[:n_in*B])
+    109, Generating present(ranpat[:np],x[:n_in*np],y[:np*n_out],yb[:B*n_out],actv[:n_in*B])
          Generating implicit firstprivate(n_in,B,n_out)
          Generating NVIDIA GPU code
-        106, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        107,   /* blockIdx.x threadIdx.x collapsed */
         111, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
         112,   /* blockIdx.x threadIdx.x collapsed */
-    107, Generating implicit firstprivate(start)
+        116, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        117,   /* blockIdx.x threadIdx.x collapsed */
+    112, Generating implicit firstprivate(start)
 feed_input_rows:
-    128, Generating present(actv[:n_in*B],img[:n_in*B])
+    133, Generating present(actv[:n_in*B],img[:n_in*B])
          Generating implicit firstprivate(n_in,b,B)
          Generating NVIDIA GPU code
-        128, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        129,   /* blockIdx.x threadIdx.x collapsed */
+        133, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        134,   /* blockIdx.x threadIdx.x collapsed */
 forward_prop_batch:
-    168, Generating present(bias[:n],actv[:n*B],actv_prev[:n_prev*B],z[:n*B],w[:n_prev*n])
+    173, Generating present(bias[:n],actv[:n*B],actv_prev[:n_prev*B],z[:n*B],w[:n_prev*n])
          Generating implicit firstprivate(B)
          Generating NVIDIA GPU code
-        168, #pragma acc loop gang collapse(2) /* blockIdx.x */
-        169,   /* blockIdx.x collapsed */
+        173, #pragma acc loop gang collapse(2) /* blockIdx.x */
+        174,   /* blockIdx.x collapsed */
              Generating implicit private(s)
-        176, #pragma acc loop vector(64) /* threadIdx.x */
+        181, #pragma acc loop vector(64) /* threadIdx.x */
              Generating reduction(+:s)
-    192, Generating update self(z[:n],actv[:n])
+    197, Generating update self(z[:n],actv[:n])
 compute_loss_batch:
-    231, Generating present(loss[:1],yb[:n*B],actv[:n*B])
+    236, Generating present(loss[:1],yb[:n*B],actv[:n*B])
          Generating implicit firstprivate(n,B)
          Generating NVIDIA GPU code
-        231, Generating implicit private(batch_loss)
-        234, #pragma acc loop vector(128) /* threadIdx.x */
+        236, Generating implicit private(batch_loss)
+        239, #pragma acc loop vector(128) /* threadIdx.x */
              Generating reduction(+:batch_loss)
              Generating implicit private(tmpcost)
-        236, #pragma acc loop seq
+        241, #pragma acc loop seq
              Generating implicit reduction(+:tmpcost)
              Generating implicit private(a,y,p)
-    236, Loop is parallelizable
+    241, Loop is parallelizable
 update_weights:
-    542, Generating present(w[:m*n],dw[:m*n])
+    560, Generating present(w[:m*n],dw[:m*n])
          Generating NVIDIA GPU code
-        542, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        543,   /* blockIdx.x threadIdx.x collapsed */
-    543, Generating implicit firstprivate(a)
-    547, Generating present(dbias[:n],bias[:n])
+        560, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        561,   /* blockIdx.x threadIdx.x collapsed */
+    561, Generating implicit firstprivate(a)
+    565, Generating present(dbias[:n],bias[:n])
          Generating implicit firstprivate(a)
          Generating NVIDIA GPU code
-        547, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+        565, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
 back_prop_layer_batch:
-    402, Generating present(actv[:n*B],dz[:n*B],yb[:n*B])
+    418, Generating present(actv[:n*B],dz[:n*B],yb[:n*B])
          Generating implicit firstprivate(b,n,B)
          Generating NVIDIA GPU code
-        402, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        403,   /* blockIdx.x threadIdx.x collapsed */
+        418, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        419,   /* blockIdx.x threadIdx.x collapsed */
              Generating implicit private(a)
-    410, Generating present(dactv[:n*B],z[:n*B],dz[:n*B])
+    426, Generating present(dactv[:n*B],z[:n*B],dz[:n*B])
          Generating implicit firstprivate(n,b,B)
          Generating NVIDIA GPU code
-        410, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        411,   /* blockIdx.x threadIdx.x collapsed */
-    417, Generating present(dbias[:n],dz[:n*B])
+        426, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        427,   /* blockIdx.x threadIdx.x collapsed */
+    433, Generating present(dbias[:n],dz[:n*B])
          Generating implicit firstprivate(n,j,B)
          Generating NVIDIA GPU code
-        417, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
+        433, #pragma acc loop gang, vector(128) /* blockIdx.x threadIdx.x */
              Generating implicit private(s)
-        420, #pragma acc loop seq
-    438, Generating present(actv_prev[:B*n_prev],dz[:n*B],dw[:n*n_prev])
+        436, #pragma acc loop seq
+    454, Generating present(actv_prev[:B*n_prev],dz[:n*B],dw[:n*n_prev])
          Generating implicit firstprivate(n_prev,n,j,B)
          Generating NVIDIA GPU code
-        438, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        439,   /* blockIdx.x threadIdx.x collapsed */
+        454, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        455,   /* blockIdx.x threadIdx.x collapsed */
              Generating implicit private(s)
-        443, #pragma acc loop seq
-    452, Generating present(w[:n*n_prev],dz[:n*B],dactv_prev[:B*n_prev])
+        459, #pragma acc loop seq
+    468, Generating present(w[:n*n_prev],dz[:n*B],dactv_prev[:B*n_prev])
          Generating implicit firstprivate(b,n_prev,n,B)
          Generating NVIDIA GPU code
-        452, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
-        453,   /* blockIdx.x threadIdx.x collapsed */
+        468, #pragma acc loop gang, vector(128) collapse(2) /* blockIdx.x threadIdx.x */
+        469,   /* blockIdx.x threadIdx.x collapsed */
              Generating implicit private(s)
-        456, #pragma acc loop seq
+        472, #pragma acc loop seq
