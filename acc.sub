@@ -3,7 +3,7 @@
 ## #SBATCH --exclusive
 #SBATCH -w aolin-gpu-1
 #SBATCH --partition=cuda-ext.q
-## Reserva la 5070 payo
+## Reserva la 5070
 #SBATCH --gres=gpu:GeForceRTX5070:1
 
 module load nvhpc
@@ -11,7 +11,7 @@ module load nvhpc
 SRC="main.c common/common.c configuration/config.c layer/layer.c randomizer/randomizer.c initialize/initialize.c training/training.c"
 
 # -Minfo=accel: mostra quins bucles s'han paral·lelitzat i quines còpies es generen
-nvc -O3 -acc=gpu -Minfo=accel $SRC -o exec_acc -lm
+nvc -Ofast -gpu=fastmath -DFWD_VL=64 -DUSE_ASYNC -acc=gpu -Minfo=accel $SRC -o exec_acc -lm
 
 nvidia-smi --query-gpu=name --format=csv,noheader
 ./exec_acc configuration/configfile.txt

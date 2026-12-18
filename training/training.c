@@ -32,21 +32,11 @@
 #include <stdio.h>
 
 /*
- * Experiment gang/vector (es tria en compilar amb -D; sense cap opció, el
- * compilador decideix com a la V2 base):
- *   -DFWD_VL=<n>       forward: vector_length(n)
- *   -DFWD_GANGS=<g>    forward: num_gangs(g), amb vector_length(FWD_VL)
- *                      (128 si no s'indica)
- *   -DFWD_TILE=<a>,<b> forward: tile(a, b) sobre (b, j) en lloc de
- *                      collapse(2); la suma sobre k passa a seq (els fils
- *                      vector ja es fan servir per al tile)
- *   -DDW_SWAP          dw: collapse sobre (k, j) en lloc de (j, k)
- * Les directives OpenACC fan substitució de macros, així que els valors es
- * poden passar directament a les clàusules.
+ * Opció de compilació:
+ *   -DFWD_VL=<n>  forward: vector_length(n). Sense l'opció, el compilador
+ *                 decideix. El valor de l'informe és 64.
+ * Vegeu també USE_ASYNC a training.h.
  */
-#if defined(FWD_GANGS) && !defined(FWD_VL)
-#define FWD_VL 128
-#endif
 
 // Datasets en arrays contigus (vegeu flatten_patterns a main.c).
 // X[p*num_neurons[0] + j]: imatge p.  Y[p*num_out + j]: sortida desitjada p.
@@ -133,12 +123,7 @@ void forward_prop_batch(int B) {
 
 #define FWD_PRESENT present(w[0:n*n_prev], actv_prev[0:B*n_prev], bias[0:n], \
                             z[0:B*n], actv[0:B*n])
-#if defined(FWD_TILE)
-        #pragma acc parallel loop ACC_ASYNC tile(FWD_TILE) FWD_PRESENT
-#elif defined(FWD_GANGS)
-        #pragma acc parallel loop ACC_ASYNC gang collapse(2) num_gangs(FWD_GANGS) \
-            vector_length(FWD_VL) FWD_PRESENT
-#elif defined(FWD_VL)
+#if defined(FWD_VL)
         #pragma acc parallel loop ACC_ASYNC gang collapse(2) vector_length(FWD_VL) FWD_PRESENT
 #else
         #pragma acc parallel loop ACC_ASYNC gang collapse(2) FWD_PRESENT
@@ -146,11 +131,7 @@ void forward_prop_batch(int B) {
         for (int b = 0; b < B; b++)
             for (int j = 0; j < n; j++) {
                 float s = bias[j];
-#if defined(FWD_TILE)
-                #pragma acc loop seq
-#else
                 #pragma acc loop vector reduction(+:s)
-#endif
                 for (int k = 0; k < n_prev; k++)
                     s += w[j * n_prev + k] * actv_prev[b * n_prev + k];
                 z[b * n + j] = s;
@@ -286,22 +267,12 @@ static void back_prop_layer_batch(int i, int B) {
         dbias[j] = s;
     }
 
-    // 3. Gradient dels pesos
-#if defined(DW_SWAP)
-    // Variant: fils consecutius recorren j (lectures de dz consecutives,
-    // escriptures de dw separades n_prev posicions)
-    #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
-        present(dw[0:n*n_prev], dz[0:B*n], actv_prev[0:B*n_prev])
-    for (int k = 0; k < n_prev; k++)
-        for (int j = 0; j < n; j++) {
-#else
-    // Fils consecutius recorren k (lectures d'actv_prev i escriptures de dw
-    // consecutives)
+    // 3. Gradient dels pesos: fils consecutius recorren k (lectures
+    // d'actv_prev i escriptures de dw consecutives)
     #pragma acc parallel loop ACC_ASYNC gang vector collapse(2) \
         present(dw[0:n*n_prev], dz[0:B*n], actv_prev[0:B*n_prev])
     for (int j = 0; j < n; j++)
         for (int k = 0; k < n_prev; k++) {
-#endif
             float s = 0;
             #pragma acc loop seq
             for (int b = 0; b < B; b++)
